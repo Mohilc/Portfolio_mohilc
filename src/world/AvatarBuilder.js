@@ -198,6 +198,7 @@ export class AvatarBuilder {
     const grounded = physicsState ? physicsState.grounded : true;
     const heightY = physicsState ? physicsState.y : 0;
     const squash = physicsState ? physicsState.landingSquash : 0;
+    const speedRatio = physicsState ? Math.min(1, physicsState.speed / 6.0) : isMoving ? 1 : 0;
 
     // Ground contact shadow shrinks & fades cleanly as avatar jumps higher
     this.contactShadow.position.y = 0.09 - heightY;
@@ -217,18 +218,23 @@ export class AvatarBuilder {
       this.parts.rightLegPivot.rotation.x = -0.35;
       this.parts.leftArmPivot.rotation.x = -0.85;
       this.parts.rightArmPivot.rotation.x = -0.85;
+      this.parts.torsoGroup.rotation.x = 0.1;
       this.modelGroup.position.y = 0;
       return;
     }
 
-    if (isMoving) {
-      this.walkTime += dt * 11.5;
-      const swing = Math.sin(this.walkTime) * 0.65;
+    if (isMoving || speedRatio > 0.08) {
+      this.walkTime += dt * (6 + speedRatio * 7.5);
+      const amp = 0.25 + speedRatio * 0.5;
+      const swing = Math.sin(this.walkTime) * amp;
       this.parts.leftLegPivot.rotation.x = swing;
       this.parts.rightLegPivot.rotation.x = -swing;
       this.parts.leftArmPivot.rotation.x = -swing * 0.85;
       this.parts.rightArmPivot.rotation.x = swing * 0.85;
-      this.modelGroup.position.y = Math.abs(Math.sin(this.walkTime)) * 0.08;
+      this.parts.torsoGroup.rotation.x = speedRatio * 0.12;
+      this.parts.torsoGroup.rotation.y = Math.cos(this.walkTime) * 0.06 * speedRatio;
+      this.parts.headGroup.rotation.y = -Math.cos(this.walkTime) * 0.04 * speedRatio;
+      this.modelGroup.position.y = Math.abs(Math.sin(this.walkTime)) * (0.04 + speedRatio * 0.06);
     } else {
       this.walkTime += dt * 2.2;
       const damp = Math.min(1, dt * 10);
@@ -236,7 +242,11 @@ export class AvatarBuilder {
       this.parts.rightLegPivot.rotation.x *= 1 - damp;
       this.parts.leftArmPivot.rotation.x *= 1 - damp;
       this.parts.rightArmPivot.rotation.x *= 1 - damp;
-      this.modelGroup.position.y = Math.sin(this.walkTime) * 0.02;
+      this.parts.torsoGroup.rotation.x *= 1 - damp;
+      this.parts.torsoGroup.rotation.y *= 1 - damp;
+      this.parts.headGroup.rotation.y = Math.sin(this.walkTime * 0.65) * 0.07;
+      this.parts.torsoGroup.scale.y = 1 + Math.sin(this.walkTime) * 0.02;
+      this.modelGroup.position.y = Math.sin(this.walkTime) * 0.015;
     }
   }
 }

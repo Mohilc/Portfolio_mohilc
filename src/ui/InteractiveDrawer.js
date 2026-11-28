@@ -170,6 +170,15 @@ export class InteractiveDrawer {
       case 'world_guide':
         this.renderWorldGuide(gh);
         break;
+      case 'calling_station':
+        this.renderCallingStation(gh);
+        break;
+      case 'github_spot':
+        this.renderGithubSpot(gh);
+        break;
+      case 'linkedin_spot':
+        this.renderLinkedinSpot(gh);
+        break;
       default:
         this.bodyEl.innerHTML = `<p>Interactive trigger: ${escapeHtml(this.activeTrigger.title)}</p>`;
     }
@@ -729,6 +738,160 @@ export class InteractiveDrawer {
         soundService.playRoomEnter();
         if (this.onTeleportRoom) this.onTeleportRoom(btn.dataset.goRoom);
       });
+    });
+  }
+
+  renderCallingStation(gh) {
+    const p = gh.profile || {};
+    const email = gh.socialLinks?.email || 'mohilc24@gmail.com';
+    const linkedin = gh.socialLinks?.linkedin || 'https://www.linkedin.com/in/mohil-c-469955292';
+    const githubUrl = p.html_url || `https://github.com/${gh.username}`;
+
+    this.bodyEl.innerHTML = `
+      <div class="bio-panel">
+        <div class="info-banner" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;background:#0f172a;border:2px solid #38bdf8;">
+          <div>
+            <strong>📞 DIRECT CALLING & CONTACT STATION</strong>
+            <div class="hint-text" id="call-status-text">LINE READY · ${escapeHtml(email)}</div>
+          </div>
+          <button class="pixel-btn accent small" id="btn-ring-phone">🔔 RING MOHIL</button>
+        </div>
+
+        <form id="contact-quick-form" class="connect-form">
+          <div class="custom-group">
+            <label for="contact-sender">YOUR NAME / COMPANY</label>
+            <input id="contact-sender" class="pixel-input" type="text" placeholder="e.g. Recruiter / Teammate" required />
+          </div>
+          <div class="custom-group">
+            <label for="contact-msg">MESSAGE</label>
+            <input id="contact-msg" class="pixel-input" type="text" placeholder="Hi Mohil, let's collaborate on AI / Web / Robotics..." required />
+          </div>
+          <div class="detail-actions">
+            <button type="submit" class="pixel-btn accent small">✉ SEND VIA EMAIL</button>
+            <button type="button" class="pixel-btn small" id="btn-copy-email">📋 COPY EMAIL</button>
+            <a class="pixel-btn small" href="${escapeHtml(linkedin)}" target="_blank" rel="noopener noreferrer">LINKEDIN ↗</a>
+            <a class="pixel-btn small" href="${escapeHtml(githubUrl)}" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+          </div>
+        </form>
+      </div>
+    `;
+
+    const statusEl = this.bodyEl.querySelector('#call-status-text');
+    this.bodyEl.querySelector('#btn-ring-phone').addEventListener('click', () => {
+      soundService.playPhoneRing();
+      statusEl.textContent = `RINGING ${p.name || gh.username}... CHECK EMAIL OR LINKEDIN BELOW!`;
+      statusEl.style.color = '#facc15';
+    });
+
+    this.bodyEl.querySelector('#btn-copy-email').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(email);
+        statusEl.textContent = `COPIED: ${email}`;
+        statusEl.style.color = '#4ade80';
+        soundService.playCollect();
+      } catch {
+        statusEl.textContent = `EMAIL: ${email}`;
+      }
+    });
+
+    this.bodyEl.querySelector('#contact-quick-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const sender = this.bodyEl.querySelector('#contact-sender').value.trim();
+      const msg = this.bodyEl.querySelector('#contact-msg').value.trim();
+      const subject = encodeURIComponent(`Portfolio Contact from ${sender}`);
+      const body = encodeURIComponent(`Hi Mohil,\n\n${msg}\n\n— ${sender}`);
+      window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
+      statusEl.textContent = 'OPENED EMAIL CLIENT!';
+    });
+  }
+
+  renderGithubSpot(gh) {
+    const p = gh.profile || {};
+    const topLangs = computeLanguageStats(gh.repos).slice(0, 4);
+    this.bodyEl.innerHTML = `
+      <div class="bio-panel">
+        <div class="bio-header">
+          <img class="pixel-avatar-img" src="${escapeHtml(p.avatar_url || 'https://avatars.githubusercontent.com/u/176016365?v=4')}" referrerpolicy="no-referrer" alt="${escapeHtml(gh.username)}" />
+          <div>
+            <h3>GITHUB SPOT — @${escapeHtml(p.login || gh.username)}</h3>
+            <p class="bio-handle">${p.public_repos ?? gh.repos.length} Public Repositories · ${p.followers ?? 0} Followers</p>
+            <div class="meta-pills">
+              ${topLangs.map((l) => `<span class="pixel-badge small">${escapeHtml(l.language)} (${l.count})</span>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="chip-grid">
+          ${gh.repos
+            .slice(0, 4)
+            .map(
+              (r) => `
+            <a class="repo-card" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">
+              <div class="repo-card-top">
+                <strong>${escapeHtml(r.name)}</strong>
+                <span class="pixel-badge small">${escapeHtml(r.language || 'Code')}</span>
+              </div>
+              <p>${escapeHtml(r.description || 'Repository in @' + gh.username)}</p>
+            </a>
+          `
+            )
+            .join('')}
+        </div>
+        <div class="detail-actions">
+          <button class="pixel-btn accent small" id="spot-open-all-repos">EXPLORE ALL ${gh.repos.length} REPOS</button>
+          <a class="pixel-btn small" href="${escapeHtml(p.html_url || `https://github.com/${gh.username}`)}" target="_blank" rel="noopener noreferrer">OPEN GITHUB.COM ↗</a>
+        </div>
+      </div>
+    `;
+
+    this.bodyEl.querySelector('#spot-open-all-repos').addEventListener('click', () => {
+      this.open({
+        id: 'quick-repos',
+        roomId: 'study',
+        title: 'ALL GITHUB REPOSITORIES',
+        kind: 'github_repos',
+        markerPos: [0, 1.5, 0],
+      });
+    });
+  }
+
+  renderLinkedinSpot(gh) {
+    const p = gh.profile || {};
+    const linkedin = gh.socialLinks?.linkedin || 'https://www.linkedin.com/in/mohil-c-469955292';
+    const customPhoto = this.store.getState().avatar?.customPhotoUrl;
+    const photoSrc = customPhoto || p.avatar_url || 'https://avatars.githubusercontent.com/u/176016365?v=4';
+
+    this.bodyEl.innerHTML = `
+      <div class="bio-panel">
+        <div class="bio-header">
+          <img class="pixel-avatar-img" src="${escapeHtml(photoSrc)}" referrerpolicy="no-referrer" alt="${escapeHtml(p.name || 'Mohil C')}" />
+          <div>
+            <h3>${escapeHtml(p.name || 'Mohil C')} — LINKEDIN</h3>
+            <p class="bio-handle">B.Tech CSE (Artificial Intelligence) · AI/ML, Computer Vision, UAV Robotics & Full-Stack</p>
+            <div class="meta-pills">
+              <span class="pixel-badge small">PYTHON / YOLOv8</span>
+              <span class="pixel-badge small">REACT / THREE.JS</span>
+              <span class="pixel-badge small">ESP32 / UAV</span>
+              <span class="pixel-badge small">NASA SPACE APPS</span>
+            </div>
+          </div>
+        </div>
+        <div class="readme-box">
+          <p><strong>Highlights:</strong></p>
+          <ul>
+            <li>AI-powered Computer Vision systems (<strong>CrackWise AI</strong>, <strong>AgriVision AI</strong>, <strong>VisionSafe AI Road Assistant</strong>)</li>
+            <li>Autonomous Robotics & Embedded Systems (<strong>Rescue Rover</strong>, ESP32-CAM, UAV telemetry)</li>
+            <li>Full-Stack & Hackathons (<strong>HackSphere 3.0</strong>, <strong>NASA Space Apps 2025</strong>, <strong>FOSS MBCCET Bot</strong>)</li>
+          </ul>
+        </div>
+        <div class="detail-actions">
+          <a class="pixel-btn accent small" href="${escapeHtml(linkedin)}" target="_blank" rel="noopener noreferrer">CONNECT ON LINKEDIN ↗</a>
+          <button class="pixel-btn small" id="li-open-call">📞 OPEN CALLING STATION</button>
+        </div>
+      </div>
+    `;
+
+    this.bodyEl.querySelector('#li-open-call').addEventListener('click', () => {
+      this.renderCallingStation(this.store.getState().github);
     });
   }
 }

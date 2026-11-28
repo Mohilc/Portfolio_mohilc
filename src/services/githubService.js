@@ -17,6 +17,10 @@ export const MOHILC_FALLBACK_SNAPSHOT = {
     following: 15,
     location: 'India',
   },
+  socialLinks: {
+    linkedin: 'https://www.linkedin.com/in/mohil-c-469955292',
+    email: 'mohilc24@gmail.com',
+  },
   profileReadme: `# Hi, I'm Mohil C
 CSE-AI Undergraduate | AI/ML | Computer Vision | Full-Stack Development | UAV & Robotics
 
@@ -454,7 +458,7 @@ export async function loadGithubPortfolio(username = 'Mohilc', featuredRepo = nu
   }
 
   try {
-    const [profile, repos, events] = await Promise.all([
+    const [profile, repos, events, socialAccounts] = await Promise.all([
       fetchJson(`https://api.github.com/users/${encodeURIComponent(cleanUser)}`, fetchImpl),
       fetchJson(
         `https://api.github.com/users/${encodeURIComponent(cleanUser)}/repos?sort=pushed&per_page=100`,
@@ -464,7 +468,20 @@ export async function loadGithubPortfolio(username = 'Mohilc', featuredRepo = nu
         `https://api.github.com/users/${encodeURIComponent(cleanUser)}/events/public?per_page=20`,
         fetchImpl
       ).catch(() => []),
+      fetchJson(
+        `https://api.github.com/users/${encodeURIComponent(cleanUser)}/social_accounts`,
+        fetchImpl
+      ).catch(() => []),
     ]);
+
+    const linkedinAccount = Array.isArray(socialAccounts)
+      ? socialAccounts.find((s) => s.provider === 'linkedin' || /linkedin\.com/i.test(s.url || ''))
+      : null;
+    const isMohilc = cleanUser.toLowerCase() === 'mohilc';
+    const socialLinks = {
+      linkedin: linkedinAccount?.url || (isMohilc ? MOHILC_FALLBACK_SNAPSHOT.socialLinks.linkedin : ''),
+      email: profile.email || (isMohilc ? MOHILC_FALLBACK_SNAPSHOT.socialLinks.email : ''),
+    };
 
     const sortedRepos = [...repos].sort((a, b) => {
       if ((b.stargazers_count || 0) !== (a.stargazers_count || 0)) {
@@ -487,6 +504,7 @@ export async function loadGithubPortfolio(username = 'Mohilc', featuredRepo = nu
       profile,
       repos: sortedRepos,
       events,
+      socialLinks,
       profileReadme,
       lastFetchedAt: Date.now(),
     };

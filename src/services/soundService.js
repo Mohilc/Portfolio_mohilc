@@ -74,6 +74,15 @@ class SoundService {
     this.playTone(180, 0.12, 'sawtooth', 0.045, 0);
     this.playTone(110, 0.15, 'sawtooth', 0.04, 0.08);
   }
+
+  playPhoneRing() {
+    // Classic dual-tone telephone ring burst
+    for (let i = 0; i < 2; i += 1) {
+      const offset = i * 0.28;
+      this.playTone(440, 0.18, 'sine', 0.045, offset);
+      this.playTone(480, 0.18, 'sine', 0.04, offset);
+    }
+  }
 }
 
 export const soundService = new SoundService();

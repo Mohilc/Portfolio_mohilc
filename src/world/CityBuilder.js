@@ -31,6 +31,11 @@ export class CityBuilder {
     this.nasaDish = null;
     this.orbitPlanet = null;
     this.trafficLights = [];
+    this.signalPhase = 0;
+    this.githubHolo = null;
+    this.linkedinHolo = null;
+    this.phoneWaves = [];
+    this.phoneHandset = null;
 
     this.buildWorldTerrainAndRoads();
     this.buildHomesteadFence();
@@ -45,6 +50,7 @@ export class CityBuilder {
     this.buildAnimatedCityDrones();
     this.buildAnimatedRescueRover();
     this.buildAnimatedTrafficAndSignals();
+    this.buildSocialAndContactBooths();
     this.buildRepoDistrictBillboards();
   }
 
@@ -410,7 +416,14 @@ export class CityBuilder {
       car.add(body, cabin, w1, w2, hl, tl);
       car.position.set(spec.x, 0, spec.z);
       this.root.add(car);
-      this.cars.push({ group: car, dir: spec.dir, speed: spec.speed, z: spec.z });
+      this.cars.push({
+        group: car,
+        wheels: [w1, w2],
+        dir: spec.dir,
+        speed: spec.speed,
+        currentSpeed: spec.speed,
+        z: spec.z,
+      });
     }
 
     // VisionSafe AI Smart Crosswalk Traffic Signals
@@ -429,6 +442,138 @@ export class CityBuilder {
       this.root.add(pole, head, lamp);
       this.trafficLights.push(lamp);
     }
+  }
+
+  makeSignTexture(title, sub, accentColor, bgColor = '#0f172a') {
+    const cvs = document.createElement('canvas');
+    cvs.width = 256;
+    cvs.height = 64;
+    const ctx = cvs.getContext('2d');
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 256, 64);
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, 252, 60);
+    ctx.fillStyle = accentColor;
+    ctx.font = 'bold 20px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, 128, 28);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText(sub, 128, 50);
+
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  buildSocialAndContactBooths() {
+    // 1. Calling & Contact Station (Pixel Phone Booth at 9.8, 15.6)
+    const booth = new THREE.Group();
+    booth.position.set(9.8, 0, 15.6);
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, flatShading: true });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.45,
+      roughness: 0.1,
+      metalness: 0.2,
+    });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.2, 1.75), darkMat);
+    base.position.y = 0.1;
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.7, 0.2), redMat);
+    backWall.position.set(0, 1.45, 0.72);
+    backWall.castShadow = true;
+    const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.7, 1.5), glassMat);
+    sideL.position.set(-0.74, 1.45, 0);
+    const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.7, 1.5), glassMat);
+    sideR.position.set(0.74, 1.45, 0);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.35, 1.85), redMat);
+    roof.position.y = 2.95;
+    roof.castShadow = true;
+
+    const callSign = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 0.45, 0.25),
+      new THREE.MeshBasicMaterial({ map: this.makeSignTexture('CALL STATION', 'CONTACT MOHIL C', '#facc15', '#7f1d1d') })
+    );
+    callSign.position.set(0, 3.0, -0.82);
+
+    // Pixel Phone Handset inside booth
+    this.phoneHandset = new THREE.Group();
+    this.phoneHandset.position.set(0, 1.75, 0.52);
+    const phoneBox = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 0.22), darkMat);
+    const receiver = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.52, 0.18),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    receiver.position.set(-0.26, 0, -0.05);
+    this.phoneHandset.add(phoneBox, receiver);
+
+    // Rising pulsing radio/signal waves above the Calling Station
+    for (let i = 0; i < 3; i += 1) {
+      const wave = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.08, 1.1),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7, wireframe: true })
+      );
+      wave.position.y = 3.3;
+      wave.userData.phase = i * 0.33;
+      booth.add(wave);
+      this.phoneWaves.push(wave);
+    }
+
+    const boothLight = new THREE.PointLight(0xfef08a, 1.1, 6.5, 1.6);
+    boothLight.position.set(0, 2.3, 0);
+    booth.add(base, backWall, sideL, sideR, roof, callSign, this.phoneHandset, boothLight);
+    this.root.add(booth);
+
+    // 2. GitHub Spot Kiosk (-9.5, 34.0 in City Plaza)
+    const ghKiosk = new THREE.Group();
+    ghKiosk.position.set(-9.5, 0, 34.0);
+    const ghStand = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 2.3, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0x161b22, roughness: 0.35, metalness: 0.4, flatShading: true })
+    );
+    ghStand.position.y = 1.15;
+    ghStand.castShadow = true;
+    const ghScreen = new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 0.85, 0.14),
+      new THREE.MeshBasicMaterial({ map: this.makeSignTexture('GITHUB SPOT', '@MOHILC · 49 REPOS', '#4ade80', '#0d1117') })
+    );
+    ghScreen.position.set(0, 1.75, -0.72);
+    this.githubHolo = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.55, 0),
+      new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.75, flatShading: true })
+    );
+    this.githubHolo.position.set(0, 3.05, 0);
+    ghKiosk.add(ghStand, ghScreen, this.githubHolo);
+    this.root.add(ghKiosk);
+
+    // 3. LinkedIn Career Spot Kiosk (9.5, 34.0 in City Plaza)
+    const liKiosk = new THREE.Group();
+    liKiosk.position.set(9.5, 0, 34.0);
+    const liStand = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 2.3, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0x0a66c2, roughness: 0.3, metalness: 0.3, flatShading: true })
+    );
+    liStand.position.y = 1.15;
+    liStand.castShadow = true;
+    const liScreen = new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 0.85, 0.14),
+      new THREE.MeshBasicMaterial({ map: this.makeSignTexture('LINKEDIN [in]', 'MOHIL C · CSE-AI', '#ffffff', '#0a66c2') })
+    );
+    liScreen.position.set(0, 1.75, -0.72);
+    this.linkedinHolo = new THREE.Mesh(
+      new THREE.BoxGeometry(0.75, 0.75, 0.75),
+      new THREE.MeshBasicMaterial({ map: this.makeSignTexture('in', 'CONNECT', '#ffffff', '#0a66c2') })
+    );
+    this.linkedinHolo.position.set(0, 3.05, 0);
+    liKiosk.add(liStand, liScreen, this.linkedinHolo);
+    this.root.add(liKiosk);
   }
 
   buildRepoDistrictBillboards() {
@@ -486,10 +631,52 @@ export class CityBuilder {
   }
 
   update(dt, elapsed) {
+    // Smart VisionSafe traffic signal cycle (Green -> Amber -> Red)
+    this.signalPhase = Math.floor(elapsed * 0.35) % 3;
+    const signalColor = this.signalPhase === 0 ? 0x22c55e : this.signalPhase === 1 ? 0xfacc15 : 0xef4444;
+    for (const lamp of this.trafficLights) {
+      lamp.material.color.setHex(signalColor);
+    }
+
+    // Realistic vehicles braking before red/amber crosswalk & spinning wheels
+    const stopSignal = this.signalPhase !== 0;
     for (const c of this.cars) {
-      c.group.position.x += c.dir * c.speed * dt;
+      const x = c.group.position.x;
+      const onAvenue = c.z < 30;
+      const nearCrosswalk =
+        onAvenue &&
+        stopSignal &&
+        ((c.dir > 0 && x > -11.5 && x < -4.2) || (c.dir < 0 && x < 11.5 && x > 4.2));
+      const targetSpeed = nearCrosswalk ? 0 : c.speed;
+      c.currentSpeed += (targetSpeed - c.currentSpeed) * Math.min(1, dt * 6);
+      c.group.position.x += c.dir * c.currentSpeed * dt;
+      c.group.position.y = Math.sin(elapsed * 16 + c.z) * (c.currentSpeed > 1 ? 0.025 : 0.005);
+
+      for (const wheel of c.wheels) {
+        wheel.rotation.z -= c.dir * c.currentSpeed * dt * 1.4;
+      }
+
       if (c.dir > 0 && c.group.position.x > 70) c.group.position.x = -70;
       if (c.dir < 0 && c.group.position.x < -70) c.group.position.x = 70;
+    }
+
+    // Social & Contact Station animations
+    if (this.githubHolo) {
+      this.githubHolo.rotation.y = elapsed * 1.4;
+      this.githubHolo.position.y = 3.05 + Math.sin(elapsed * 2.6) * 0.14;
+    }
+    if (this.linkedinHolo) {
+      this.linkedinHolo.rotation.y = -elapsed * 1.2;
+      this.linkedinHolo.position.y = 3.05 + Math.cos(elapsed * 2.4) * 0.14;
+    }
+    if (this.phoneHandset) {
+      this.phoneHandset.rotation.z = Math.sin(elapsed * 18) * (Math.sin(elapsed * 2.5) > 0.4 ? 0.12 : 0.0);
+    }
+    for (const wave of this.phoneWaves) {
+      const t = (elapsed * 0.75 + wave.userData.phase) % 1;
+      wave.position.y = 3.25 + t * 1.25;
+      wave.scale.setScalar(0.65 + t * 1.15);
+      wave.material.opacity = (1 - t) * 0.75;
     }
 
     for (const drop of this.fountainJets) {
@@ -541,11 +728,6 @@ export class CityBuilder {
       this.orbitPlanet.rotation.y = elapsed * 1.2;
     }
 
-    // Smart VisionSafe traffic signal cycle
-    const signalPhase = Math.floor(elapsed * 0.45) % 3;
-    const signalColor = signalPhase === 0 ? 0x22c55e : signalPhase === 1 ? 0xfacc15 : 0xef4444;
-    for (const lamp of this.trafficLights) {
-      lamp.material.color.setHex(signalColor);
-    }
+    // Smart VisionSafe traffic signal updated above
   }
 }

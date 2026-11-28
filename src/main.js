@@ -154,6 +154,16 @@ const hud = new HudController(store, {
       markerPos: [avatarBuilder.root.position.x, 1.5, avatarBuilder.root.position.z],
     });
   },
+  onOpenContact: () => {
+    cameraRig.unlock();
+    drawer.open({
+      id: 'calling-station',
+      roomId: 'patio',
+      title: 'CALLING & CONTACT STATION',
+      kind: 'calling_station',
+      markerPos: [9.8, 3.6, 15.6],
+    });
+  },
   onZoom: (delta) => {
     cameraRig.setZoom(cameraRig.zoom + delta);
   },

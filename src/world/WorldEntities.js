@@ -71,7 +71,7 @@ export class WorldEntities {
 
       dog.add(torso, head, snout, earL, earR, collar, tailPivot);
       this.root.add(dog);
-      this.dogs.push({ group: dog, tailPivot, legs, cfg, phase: Math.random() * Math.PI * 2 });
+      this.dogs.push({ group: dog, head, tailPivot, legs, cfg, phase: Math.random() * Math.PI * 2 });
     }
   }
 
@@ -130,7 +130,7 @@ export class WorldEntities {
       const hair = box(0.5, 0.18, 0.5, p.hair, 0, 1.66, 0);
       npc.add(legL, legR, torso, armL, armR, head, hair);
       this.root.add(npc);
-      this.npcs.push({ group: npc, legL, legR, armL, armR, path: p, phase: i * 1.7 });
+      this.npcs.push({ group: npc, legL, legR, armL, armR, torso, path: p, phase: i * 1.7 });
     }
   }
 
@@ -147,39 +147,43 @@ export class WorldEntities {
   }
 
   update(elapsed) {
-    // Dogs trotting & tail wagging
+    // Dogs trotting realistically with head tilt, bounce & wagging tail
     for (const d of this.dogs) {
       const t = elapsed * d.cfg.speed + d.phase;
       const x = d.cfg.cx + Math.cos(t) * d.cfg.rx;
       const z = d.cfg.cz + Math.sin(t) * d.cfg.rz;
       const dx = -Math.sin(t) * d.cfg.rx;
       const dz = Math.cos(t) * d.cfg.rz;
-      d.group.position.set(x, 0, z);
+      const gaitBounce = Math.abs(Math.sin(elapsed * 10 + d.phase)) * 0.05;
+      d.group.position.set(x, gaitBounce, z);
       d.group.rotation.y = Math.atan2(dx, dz);
-      d.tailPivot.rotation.z = Math.sin(elapsed * 14 + d.phase) * 0.45;
-      const legSwing = Math.sin(elapsed * 10 + d.phase) * 0.35;
+      d.tailPivot.rotation.z = Math.sin(elapsed * 16 + d.phase) * 0.5;
+      d.head.rotation.z = Math.sin(elapsed * 2.8 + d.phase) * 0.09;
+      const legSwing = Math.sin(elapsed * 10 + d.phase) * 0.42;
       d.legs[0].rotation.x = legSwing;
       d.legs[1].rotation.x = -legSwing;
       d.legs[2].rotation.x = -legSwing;
       d.legs[3].rotation.x = legSwing;
     }
 
-    // Birds circling with flapping wings
+    // Birds circling with realistic turn banking & flap/glide cycles
     for (const b of this.birds) {
       const t = elapsed * b.spec.speed + b.phase;
       const x = b.spec.cx + Math.cos(t) * b.spec.radius;
       const z = b.spec.cz + Math.sin(t) * b.spec.radius;
-      const y = b.spec.cy + Math.sin(elapsed * 2 + b.phase) * 0.65;
+      const glideGate = Math.sin(elapsed * 1.3 + b.phase) > -0.25;
+      const y = b.spec.cy + Math.sin(elapsed * 1.8 + b.phase) * 0.7;
       const dx = -Math.sin(t);
       const dz = Math.cos(t);
       b.group.position.set(x, y, z);
       b.group.rotation.y = Math.atan2(dx, dz);
-      const flap = Math.sin(elapsed * 13 + b.phase) * 0.65;
+      b.group.rotation.z = -0.22; // bank smoothly into circle
+      const flap = glideGate ? Math.sin(elapsed * 14 + b.phase) * 0.72 : 0.14;
       b.wingL.rotation.z = flap;
       b.wingR.rotation.z = -flap;
     }
 
-    // Walking citizens
+    // Walking citizens with natural stride bounce & torso sway
     for (const n of this.npcs) {
       const p = n.path;
       let x;
@@ -202,13 +206,15 @@ export class WorldEntities {
         dx = (p.x1 - p.x0) * dirSign;
         dz = (p.z1 - p.z0) * dirSign;
       }
-      n.group.position.set(x, 0, z);
+      const stride = elapsed * 9 + n.phase;
+      n.group.position.set(x, Math.abs(Math.sin(stride)) * 0.055, z);
       n.group.rotation.y = Math.atan2(dx, dz);
-      const swing = Math.sin(elapsed * 9 + n.phase) * 0.55;
+      const swing = Math.sin(stride) * 0.56;
       n.legL.rotation.x = swing;
       n.legR.rotation.x = -swing;
-      n.armL.rotation.x = -swing * 0.7;
-      n.armR.rotation.x = swing * 0.7;
+      n.armL.rotation.x = -swing * 0.72;
+      n.armR.rotation.x = swing * 0.72;
+      n.torso.rotation.y = Math.cos(stride) * 0.06;
     }
 
     // Meiyon Helper Bot bobbing near front porch / tech campus

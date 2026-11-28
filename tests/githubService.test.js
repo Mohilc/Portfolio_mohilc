@@ -45,6 +45,7 @@ describe('githubService', () => {
 
     expect(data.source).toBe('snapshot');
     expect(data.profile.login).toBe('Mohilc');
+    expect(data.socialLinks.linkedin).toContain('linkedin.com/in/mohil-c');
     expect(data.repos.length).toBeGreaterThan(5);
   });
 });
