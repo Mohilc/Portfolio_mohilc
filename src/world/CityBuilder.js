@@ -225,16 +225,27 @@ export class CityBuilder {
       this.pushBox(this.shadowGeos, 2.1, 1.4, 2.1, TILES.LEAF_OAK, tx, 4.8, tz);
     }
 
-    // Scenic Munnar Mountain Backdrop
+    // Scenic Munnar Mountain Backdrop & Town Perimeter Ridges
     const hills = [
-      [-42, -48, 28, 7, 16],
-      [-10, -50, 34, 9, 14],
-      [26, -48, 30, 8, 16],
-      [54, -46, 22, 6, 16],
+      [-56, -50, 26, 8, 16],
+      [-34, -48, 28, 10, 16],
+      [-10, -50, 34, 12, 14],
+      [26, -48, 30, 10, 16],
+      [54, -46, 24, 8, 16],
+      [-65, -24, 10, 6, 28],
+      [65, -24, 10, 6, 28],
+      [-65, 36, 10, 5, 34],
+      [65, 36, 10, 5, 34],
     ];
     for (const [hx, hz, w, h, d] of hills) {
       this.pushBox(this.shadowGeos, w, h, d, TILES.TEA_CROP, hx, h / 2 - 0.2, hz);
       this.pushBox(this.shadowGeos, w * 0.65, h * 0.55, d * 0.65, TILES.LEAF_OAK, hx, h + h * 0.2, hz);
+    }
+
+    // Manicured roadside shrubs along Avenue & Plaza edges
+    for (const sx of [-28, -20, -14, 14, 20, 28, 40]) {
+      this.pushBox(this.shadowGeos, 1.3, 0.7, 1.1, TILES.LEAF_OAK, sx, 0.35, 17.5);
+      this.pushBox(this.shadowGeos, 1.3, 0.7, 1.1, TILES.LEAF_OAK, sx, 0.35, 30.6);
     }
   }
 

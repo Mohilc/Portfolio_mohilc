@@ -80,10 +80,20 @@ export class HouseBuilder {
     // Flower patches
     this.makeAtlasBox(4.5, 0.42, 3.2, TILES.GRASS_FLOWER, -9, -0.19, 14.5, this.root, false);
     this.makeAtlasBox(4.5, 0.42, 3.2, TILES.GRASS_FLOWER, 9, -0.19, 14.5, this.root, false);
-    // Stone entry path from Z=10 to Z=17.5
+    // Stone entry path from Z=10 to Z=17.5 & individual stepping stones
     this.makeAtlasBox(3.6, 0.44, 7.6, TILES.STONE_PATH, 0, -0.18, 13.8, this.root, false);
-    // Porch slab
+    for (const sz of [12.8, 14.0, 15.2, 16.4, 17.5]) {
+      this.makeAtlasBox(2.4, 0.04, 0.85, TILES.SUNDIAL_STONE, 0, 0.03, sz, this.root, false);
+    }
+    // Elevated Porch Slab + Physical Porch Steps + Welcome Mat
     this.makeAtlasBox(12, 0.46, 2.2, TILES.STONE_PATH, 0, -0.17, 11.1, this.root, false);
+    this.makeAtlasBox(4.4, 0.07, 0.85, TILES.SUNDIAL_STONE, 0, 0.06, 10.6, this.root, false);
+    this.makeAtlasBox(4.8, 0.04, 0.65, TILES.SUNDIAL_STONE, 0, 0.02, 11.4, this.root, false);
+    this.makeAtlasBox(2.0, 0.03, 0.9, TILES.RUG_WARM, 0, 0.11, 10.45, this.root, false);
+    // Decorative Yard Hedge Shrubs framing the porch
+    for (const hx of [-11.5, -9.2, 9.2, 11.5]) {
+      this.makeAtlasBox(1.4, 0.75, 1.1, TILES.LEAF_OAK, hx, 0.38, 10.7);
+    }
   }
 
   buildFloors() {

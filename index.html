@@ -52,6 +52,9 @@
           <button class="pixel-btn" id="btn-guide-modal" title="Portfolio Tour & Room Map Guide">
             GUIDE
           </button>
+          <button class="pixel-btn accent" id="btn-map-modal" title="Open Full Interactive World Map (B)">
+            MAP
+          </button>
           <button class="pixel-btn" id="btn-zoom-in" title="Zoom In">+</button>
           <button class="pixel-btn" id="btn-zoom-out" title="Zoom Out">-</button>
           <button class="pixel-btn" id="btn-env-toggle" title="Toggle Day / Sunset / Night (L)">
@@ -97,7 +100,16 @@
         <button class="pixel-btn accent small" id="btn-open-trigger">OPEN</button>
       </div>
 
-      <!-- Bottom Left Minimap / Perf Telemetry -->
+      <!-- Interactive Step-by-Step Tour Pill -->
+      <aside id="tour-pill" class="pixel-panel" aria-live="polite"></aside>
+
+      <!-- Live Minimap Dock -->
+      <aside id="minimap-dock" class="pixel-panel" title="Click to open Full Interactive Map">
+        <canvas id="minimap-canvas" width="176" height="156"></canvas>
+        <div class="minimap-caption">WORLD MAP (CLICK / B)</div>
+      </aside>
+
+      <!-- Bottom Left Perf Telemetry -->
       <aside id="hud-bottom-left" class="pixel-panel">
         <div class="perf-row">
           <span>FPS: <strong id="perf-fps">60</strong></span>
@@ -106,6 +118,26 @@
           <span>POOL: <strong id="perf-pool">0/0</strong></span>
         </div>
       </aside>
+
+      <!-- Full Interactive World Map Modal -->
+      <section id="world-map-modal" class="pixel-panel modal map-modal hidden" aria-modal="true" role="dialog">
+        <div class="drawer-header">
+          <div>
+            <span class="pixel-badge small">INTERACTIVE WORLD ATLAS</span>
+            <h2>FULL NEIGHBORHOOD & CITY MAP</h2>
+          </div>
+          <button class="pixel-btn danger small" id="btn-close-map">✕ CLOSE</button>
+        </div>
+        <div class="drawer-body map-modal-body">
+          <div class="map-modal-grid">
+            <div class="map-canvas-col">
+              <canvas id="world-map-full-canvas" width="600" height="520" class="pixel-canvas"></canvas>
+              <div id="map-selection-card"></div>
+            </div>
+            <div id="map-directory" class="map-directory"></div>
+          </div>
+        </div>
+      </section>
 
       <!-- Interactive Context Drawer (GitHub Details, Media, Mini-Games, Settings) -->
       <section id="interactive-drawer" class="pixel-panel hidden" aria-modal="true" role="dialog">

@@ -21,6 +21,8 @@ import { AvatarModal } from './ui/AvatarModal.js';
 import { GithubModal } from './ui/GithubModal.js';
 import { InteractiveDrawer } from './ui/InteractiveDrawer.js';
 import { HudController } from './ui/HudController.js';
+import { WorldMap } from './ui/WorldMap.js';
+import { TourGuide } from './ui/TourGuide.js';
 
 // Read optional URL overrides (?user=...&repo=...)
 const params = new URLSearchParams(window.location.search);
@@ -111,20 +113,49 @@ const drawer = new InteractiveDrawer({
 
 let currentNearbyTrigger = null;
 
+function teleportToPoint(x, z) {
+  physicsSystem.teleportPlayer(x, z);
+  avatarBuilder.root.position.set(x, physicsSystem.player.y, z);
+  particlePool.emitBurst(x, 1.0, z, 8);
+  if (drawer.isOpen()) drawer.close();
+}
+
+const tourGuide = new TourGuide(scene, store, {
+  pillEl: document.getElementById('tour-pill'),
+  onTeleportPoint: teleportToPoint,
+  onEmitBurst: (x, y, z) => particlePool.emitBurst(x, y, z, 12),
+});
+
+const worldMap = new WorldMap({
+  minimapCanvas: document.getElementById('minimap-canvas'),
+  modalEl: document.getElementById('world-map-modal'),
+  fullCanvas: document.getElementById('world-map-full-canvas'),
+  directoryEl: document.getElementById('map-directory'),
+  selectionEl: document.getElementById('map-selection-card'),
+  closeBtn: document.getElementById('btn-close-map'),
+  store,
+  onTeleportRoom: (roomId) => teleportToRoom(roomId),
+  onTeleportPoint: teleportToPoint,
+  onSetWaypoint: (wp) => tourGuide.setCustomWaypoint(wp),
+  onOpenTrigger: (trigger) => {
+    cameraRig.unlock();
+    tourGuide.markTriggerVisited(trigger.id);
+    drawer.open(trigger);
+  },
+});
+
 function openActiveTrigger() {
   if (!currentNearbyTrigger) return;
   cameraRig.unlock();
+  tourGuide.markTriggerVisited(currentNearbyTrigger.id);
   drawer.open(currentNearbyTrigger);
 }
 
 function teleportToRoom(roomId) {
   const room = ROOMS.find((r) => r.id === roomId);
   if (!room) return;
-  physicsSystem.teleportPlayer(room.spawn.x, room.spawn.z);
-  avatarBuilder.root.position.set(room.spawn.x, 0, room.spawn.z);
-  particlePool.emitBurst(room.spawn.x, 1.0, room.spawn.z, 8);
+  teleportToPoint(room.spawn.x, room.spawn.z);
   store.setWorldState({ activeRoomId: room.id });
-  if (drawer.isOpen()) drawer.close();
 }
 
 const hud = new HudController(store, {
@@ -156,6 +187,7 @@ const hud = new HudController(store, {
   },
   onOpenContact: () => {
     cameraRig.unlock();
+    tourGuide.markTriggerVisited('calling-station');
     drawer.open({
       id: 'calling-station',
       roomId: 'patio',
@@ -163,6 +195,11 @@ const hud = new HudController(store, {
       kind: 'calling_station',
       markerPos: [9.8, 3.6, 15.6],
     });
+  },
+  onOpenMap: () => {
+    cameraRig.unlock();
+    if (worldMap.isOpen()) worldMap.close();
+    else worldMap.open();
   },
   onZoom: (delta) => {
     cameraRig.setZoom(cameraRig.zoom + delta);
@@ -240,6 +277,13 @@ window.addEventListener('keydown', (e) => {
     if (drawer.isOpen()) drawer.close();
     if (store.getState().world.activeModal === 'avatar') avatarModal.close();
     if (store.getState().world.activeModal === 'github') githubModal.close();
+    if (store.getState().world.activeModal === 'map') worldMap.close();
+  } else if (e.code === 'KeyB') {
+    if (worldMap.isOpen()) worldMap.close();
+    else {
+      cameraRig.unlock();
+      worldMap.open();
+    }
   } else if (e.code === 'KeyL') {
     soundService.playCollect();
     store.cycleTimeOfDay();
@@ -390,13 +434,18 @@ function animate() {
   currentNearbyTrigger = nearby;
   if (prevNearbyId !== nextNearbyId) {
     store.setWorldState({ nearbyTriggerId: nextNearbyId });
+    if (nextNearbyId) {
+      tourGuide.markTriggerVisited(nextNearbyId);
+    }
   }
 
-  // Dynamic Cutaway, House Animations, City Traffic, Living Creatures, Follow Shadow, Lighting & Pooled Particles
+  // Dynamic Cutaway, House Animations, City Traffic, Living Creatures, Tour Waypoint, Map & Follow Shadow
   houseBuilder.updateCutaway(store.getState().environment.cameraMode, cameraRig.getYaw());
   houseBuilder.updateAnimations(elapsed, avatarBuilder.root.position, dt);
   cityBuilder.update(dt, elapsed);
   worldEntities.update(elapsed);
+  const activeWaypoint = tourGuide.update(elapsed, avatarBuilder.root.position);
+  worldMap.update(avatarBuilder.root.position, avatarBuilder.facingAngle, cityBuilder.cars, activeWaypoint, elapsed);
   lightingSystem.setShadowCenter(physState.x, physState.z);
   lightingSystem.update(dt);
   particlePool.update(dt, store.getState().environment.timeOfDay);

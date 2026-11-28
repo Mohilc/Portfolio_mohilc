@@ -151,6 +151,22 @@ export class LightingSystem {
       m.position.set((Math.random() - 0.5) * 58, 14 + Math.random() * 10, -24 - Math.random() * 14);
       this.starsGroup.add(m);
     }
+
+    // Glowing Sun & Moon Celestial Pixel Discs
+    this.sunMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 3.8, 0.5),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    this.sunMesh.position.set(22, 28, -32);
+    this.scene.add(this.sunMesh);
+
+    this.moonMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 2.8, 0.5),
+      new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
+    );
+    this.moonMesh.position.set(-18, 25, -34);
+    this.moonMesh.visible = false;
+    this.scene.add(this.moonMesh);
   }
 
   apply(timeOfDay, immediate = false) {
@@ -200,6 +216,18 @@ export class LightingSystem {
 
     this.cloudMat.opacity += (target.cloudOpacity - this.cloudMat.opacity) * lerpSpeed;
     this.starMat.opacity += (target.starOpacity - this.starMat.opacity) * lerpSpeed;
+
+    if (this.sunMesh && this.moonMesh) {
+      const isNight = this.currentPreset === 'night';
+      const isSunset = this.currentPreset === 'sunset';
+      this.sunMesh.visible = !isNight;
+      this.moonMesh.visible = isNight;
+      const targetSunY = isSunset ? 13 : 28;
+      const targetSunX = isSunset ? -26 : 22;
+      this.sunMesh.position.y += (targetSunY - this.sunMesh.position.y) * lerpSpeed;
+      this.sunMesh.position.x += (targetSunX - this.sunMesh.position.x) * lerpSpeed;
+      this.sunMesh.material.color.setHex(isSunset ? 0xfb7185 : 0xfde047);
+    }
 
     for (const cloud of this.cloudsGroup.children) {
       cloud.position.x += cloud.userData.speed * dt;

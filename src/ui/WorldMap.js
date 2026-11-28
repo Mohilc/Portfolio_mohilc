@@ -1,0 +1,339 @@
+import { INTERACTIVE_TRIGGERS, ROOMS, WORLD_BOUNDS } from '../world/HouseData.js';
+import { soundService } from '../services/soundService.js';
+
+export function worldToMapPx(wx, wz, width, height) {
+  const nx = (wx - WORLD_BOUNDS.minX) / (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX);
+  const nz = (wz - WORLD_BOUNDS.minZ) / (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ);
+  return {
+    x: nx * width,
+    y: nz * height,
+  };
+}
+
+function triggerPinColor(trigger) {
+  switch (trigger.kind) {
+    case 'calling_station':
+      return '#f43f5e';
+    case 'github_spot':
+    case 'github_repos':
+    case 'github_connect':
+      return '#22c55e';
+    case 'linkedin_spot':
+      return '#0ea5e9';
+    case 'snake_game':
+    case 'drone_lab':
+      return '#a855f7';
+    default:
+      return '#facc15';
+  }
+}
+
+/**
+ * Renders both the live HUD Minimap and the Full Interactive World Map Modal
+ * displaying every house room, neighborhood, city landmark, live traffic,
+ * active tour/waypoint beacon, and player position/facing arrow.
+ */
+export class WorldMap {
+  constructor({
+    minimapCanvas,
+    modalEl,
+    fullCanvas,
+    directoryEl,
+    selectionEl,
+    closeBtn,
+    store,
+    onTeleportRoom,
+    onTeleportPoint,
+    onSetWaypoint,
+    onOpenTrigger,
+  }) {
+    this.minimapCanvas = minimapCanvas;
+    this.modalEl = modalEl;
+    this.fullCanvas = fullCanvas;
+    this.directoryEl = directoryEl;
+    this.selectionEl = selectionEl;
+    this.store = store;
+    this.onTeleportRoom = onTeleportRoom;
+    this.onTeleportPoint = onTeleportPoint;
+    this.onSetWaypoint = onSetWaypoint;
+    this.onOpenTrigger = onOpenTrigger;
+
+    this.selectedTrigger = INTERACTIVE_TRIGGERS[0];
+    this.filterText = '';
+
+    if (minimapCanvas) {
+      minimapCanvas.addEventListener('click', () => this.open());
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => this.close());
+    }
+    if (fullCanvas) {
+      fullCanvas.addEventListener('click', (e) => this.handleCanvasClick(e));
+    }
+  }
+
+  isOpen() {
+    return this.modalEl && !this.modalEl.classList.contains('hidden');
+  }
+
+  open() {
+    if (!this.modalEl) return;
+    this.store.setWorldState({ activeModal: 'map' });
+    this.modalEl.classList.remove('hidden');
+    this.renderDirectory();
+    this.renderSelection();
+    soundService.playOpenDrawer();
+  }
+
+  close() {
+    if (!this.modalEl) return;
+    if (this.store.getState().world.activeModal === 'map') {
+      this.store.setWorldState({ activeModal: null });
+    }
+    this.modalEl.classList.add('hidden');
+    soundService.playClose();
+  }
+
+  handleCanvasClick(e) {
+    const rect = this.fullCanvas.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * this.fullCanvas.width;
+    const py = ((e.clientY - rect.top) / rect.height) * this.fullCanvas.height;
+
+    let best = null;
+    let bestDist = 26;
+    for (const t of INTERACTIVE_TRIGGERS) {
+      const pt = worldToMapPx(t.x, t.z, this.fullCanvas.width, this.fullCanvas.height);
+      const dist = Math.hypot(pt.x - px, pt.y - py);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = t;
+      }
+    }
+
+    if (best) {
+      this.selectedTrigger = best;
+      soundService.playCollect();
+      this.renderSelection();
+      this.renderDirectory();
+      return;
+    }
+
+    // Clicking open ground teleports/sets waypoint to that world coordinate
+    const wx = WORLD_BOUNDS.minX + (px / this.fullCanvas.width) * (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX);
+    const wz = WORLD_BOUNDS.minZ + (py / this.fullCanvas.height) * (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ);
+    if (this.onSetWaypoint) {
+      soundService.playCollect();
+      this.onSetWaypoint({ x: wx, z: wz, title: 'CUSTOM MAP PIN' });
+    }
+  }
+
+  renderDirectory() {
+    if (!this.directoryEl) return;
+    const roomsList = ROOMS.filter((r) => !['avenue', 'downtown-skyline'].includes(r.id));
+    this.directoryEl.innerHTML = `
+      <div class="map-dir-group">
+        <div class="map-dir-title">DISTRICTS & HOUSE ROOMS</div>
+        <div class="chip-row">
+          ${roomsList
+            .map(
+              (r) => `<button class="pixel-btn small" data-map-room="${r.id}">${r.name}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="map-dir-group">
+        <div class="map-dir-title">ALL INTERACTIVE STATIONS (${INTERACTIVE_TRIGGERS.length})</div>
+        <div class="map-trigger-list">
+          ${INTERACTIVE_TRIGGERS.map(
+            (t) => `
+            <button class="repo-card ${this.selectedTrigger?.id === t.id ? 'selected' : ''}" data-map-trigger="${t.id}">
+              <div class="repo-card-top">
+                <strong style="color:${triggerPinColor(t)}">● ${t.title}</strong>
+              </div>
+              <p>${t.prompt}</p>
+            </button>
+          `
+          ).join('')}
+        </div>
+      </div>
+    `;
+
+    this.directoryEl.querySelectorAll('[data-map-room]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        soundService.playRoomEnter();
+        this.close();
+        if (this.onTeleportRoom) this.onTeleportRoom(btn.dataset.mapRoom);
+      });
+    });
+
+    this.directoryEl.querySelectorAll('[data-map-trigger]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const found = INTERACTIVE_TRIGGERS.find((t) => t.id === btn.dataset.mapTrigger);
+        if (found) {
+          this.selectedTrigger = found;
+          soundService.playCollect();
+          this.renderSelection();
+          this.renderDirectory();
+        }
+      });
+    });
+  }
+
+  renderSelection() {
+    if (!this.selectionEl || !this.selectedTrigger) return;
+    const t = this.selectedTrigger;
+    this.selectionEl.innerHTML = `
+      <div class="map-sel-card">
+        <div>
+          <span class="pixel-badge small">${t.roomId.toUpperCase()}</span>
+          <strong>${t.title}</strong>
+          <p class="hint-text">${t.prompt}</p>
+        </div>
+        <div class="detail-actions">
+          <button class="pixel-btn accent small" id="map-btn-teleport">TELEPORT HERE</button>
+          <button class="pixel-btn small" id="map-btn-waypoint">SET WAYPOINT</button>
+          <button class="pixel-btn small" id="map-btn-open">OPEN PANEL</button>
+        </div>
+      </div>
+    `;
+
+    this.selectionEl.querySelector('#map-btn-teleport').addEventListener('click', () => {
+      soundService.playRoomEnter();
+      this.close();
+      if (this.onTeleportPoint) this.onTeleportPoint(t.x, t.z);
+    });
+    this.selectionEl.querySelector('#map-btn-waypoint').addEventListener('click', () => {
+      soundService.playCollect();
+      if (this.onSetWaypoint) this.onSetWaypoint({ x: t.x, z: t.z, title: t.title });
+      this.close();
+    });
+    this.selectionEl.querySelector('#map-btn-open').addEventListener('click', () => {
+      this.close();
+      if (this.onTeleportPoint) this.onTeleportPoint(t.x, t.z);
+      if (this.onOpenTrigger) this.onOpenTrigger(t);
+    });
+  }
+
+  drawWorldOnCanvas(canvas, playerPos, playerAngle, cars = [], waypoint = null, elapsed = 0, showLabels = false) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const mapRect = (wx, wz, ww, wd, color) => {
+      const p0 = worldToMapPx(wx - ww / 2, wz - wd / 2, w, h);
+      const p1 = worldToMapPx(wx + ww / 2, wz + wd / 2, w, h);
+      ctx.fillStyle = color;
+      ctx.fillRect(p0.x, p0.y, Math.max(2, p1.x - p0.x), Math.max(2, p1.y - p0.y));
+    };
+
+    // Base Terrain
+    ctx.fillStyle = '#36692c';
+    ctx.fillRect(0, 0, w, h);
+
+    // Munnar Tea Hills (North)
+    mapRect(0, -34, 128, 36, '#285925');
+    mapRect(0, -28, 5, 5, '#8b3438'); // Munnar Gazebo
+
+    // AgriVision Farm & Sports Park (West)
+    mapRect(-34, -7.5, 14, 7, '#22c55e');
+    mapRect(-34, 4, 16, 14, '#15803d');
+    mapRect(-54, 2, 11, 10, '#e8dcc8'); // Neighbor Cottage
+
+    // Hoshiko Cafe & Rescue Rover Arena (East)
+    mapRect(31, 6, 12, 9, '#b45a46');
+    mapRect(52, 8.5, 14, 14, '#94a3b8');
+    mapRect(53, -2, 6.5, 6.5, '#cbd5e1');
+
+    // Homestead Yard & Pond
+    mapRect(0, 2, 36, 32, '#4c943e');
+    mapRect(-10.5, 12.6, 4, 2.8, '#0ea5e9');
+    mapRect(0, 12.2, 2.4, 2.4, '#facc15'); // Pookalam
+
+    // Main House 4 Rooms
+    mapRect(-6, -5, 12, 10, '#60a5fa'); // Study
+    mapRect(6, -5, 12, 10, '#22d3ee'); // AI Lab
+    mapRect(-6, 5, 12, 10, '#f59e0b'); // Lounge
+    mapRect(6, 5, 12, 10, '#a855f7'); // Arcade
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.5;
+    const hTL = worldToMapPx(-12, -10, w, h);
+    const hBR = worldToMapPx(12, 10, w, h);
+    ctx.strokeRect(hTL.x, hTL.y, hBR.x - hTL.x, hBR.y - hTL.y);
+
+    // VisionSafe AI Avenue & South Boulevard
+    mapRect(0, 24, 132, 8, '#1e293b');
+    mapRect(0, 24, 132, 0.8, '#facc15');
+    mapRect(0, 59, 132, 6, '#1e293b');
+    for (const cx of [-34, 0, 31]) {
+      mapRect(cx, 24, 4.4, 7.8, '#e2e8f0');
+    }
+
+    // Downtown City Fountain Plaza, NASA Dome, GitHub Tower
+    mapRect(0, 42, 34, 24, '#64748b');
+    mapRect(0, 40, 6.2, 6.2, '#38bdf8');
+    mapRect(-32, 45, 12, 12, '#e2e8f0');
+    mapRect(-23.5, 44.5, 3.8, 3.8, '#f43f5e'); // Rocket
+    mapRect(-52, 44, 11, 11, '#94a3b8');
+    mapRect(32, 45, 12, 12, '#0284c7'); // GitHub Innovation Tower
+    mapRect(52, 46, 11, 11, '#94a3b8');
+
+    // Live Traffic Vehicles
+    for (const c of cars) {
+      mapRect(c.group.position.x, c.group.position.z, 2.8, 1.6, '#fb7185');
+    }
+
+    // Interactive Trigger Pins
+    for (const t of INTERACTIVE_TRIGGERS) {
+      const pt = worldToMapPx(t.x, t.z, w, h);
+      const isSelected = showLabels && this.selectedTrigger?.id === t.id;
+      ctx.fillStyle = triggerPinColor(t);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, isSelected ? 6.5 : showLabels ? 4.5 : 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (showLabels) {
+        ctx.fillStyle = isSelected ? '#facc15' : '#f1f5f9';
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText(t.title.slice(0, 16), pt.x + 7, pt.y + 3);
+      }
+    }
+
+    // Active Waypoint / Tour Target Pulse
+    if (waypoint) {
+      const wp = worldToMapPx(waypoint.x, waypoint.z, w, h);
+      const pulse = (Math.sin(elapsed * 5) * 0.5 + 0.5) * 5 + 5;
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(wp.x, wp.y, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Live Player Position & Facing Arrow
+    const pl = worldToMapPx(playerPos.x, playerPos.z, w, h);
+    ctx.save();
+    ctx.translate(pl.x, pl.y);
+    ctx.rotate(-playerAngle + Math.PI);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(4.5, 4.5);
+    ctx.lineTo(-4.5, 4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  update(playerPos, playerAngle, cars, waypoint, elapsed) {
+    this.drawWorldOnCanvas(this.minimapCanvas, playerPos, playerAngle, cars, waypoint, elapsed, false);
+    if (this.isOpen()) {
+      this.drawWorldOnCanvas(this.fullCanvas, playerPos, playerAngle, cars, waypoint, elapsed, true);
+    }
+  }
+}

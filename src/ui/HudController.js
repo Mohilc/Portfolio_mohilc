@@ -15,6 +15,7 @@ export class HudController {
       onOpenProjects,
       onOpenGuide,
       onOpenContact,
+      onOpenMap,
       onZoom,
       avatarModal,
       githubModal,
@@ -27,6 +28,7 @@ export class HudController {
     this.onOpenProjects = onOpenProjects;
     this.onOpenGuide = onOpenGuide;
     this.onOpenContact = onOpenContact;
+    this.onOpenMap = onOpenMap;
     this.onZoom = onZoom;
     this.avatarModal = avatarModal;
     this.githubModal = githubModal;
@@ -38,6 +40,7 @@ export class HudController {
       githubStatus: document.getElementById('hud-github-status'),
       projectsBtn: document.getElementById('btn-projects-modal'),
       guideBtn: document.getElementById('btn-guide-modal'),
+      mapBtn: document.getElementById('btn-map-modal'),
       contactBtn: document.getElementById('btn-contact-modal'),
       zoomInBtn: document.getElementById('btn-zoom-in'),
       zoomOutBtn: document.getElementById('btn-zoom-out'),
@@ -78,6 +81,7 @@ export class HudController {
 
     this.els.projectsBtn.addEventListener('click', () => this.onOpenProjects());
     this.els.guideBtn.addEventListener('click', () => this.onOpenGuide());
+    this.els.mapBtn.addEventListener('click', () => this.onOpenMap());
     this.els.contactBtn.addEventListener('click', () => this.onOpenContact());
     this.els.zoomInBtn.addEventListener('click', () => this.onZoom(0.18));
     this.els.zoomOutBtn.addEventListener('click', () => this.onZoom(-0.18));

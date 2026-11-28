@@ -110,9 +110,25 @@ export class PhysicsSystem {
     if (prop) prop.mesh = mesh;
   }
 
+  getGroundElevation(x, z) {
+    // House interior floor
+    if (x >= -12.0 && x <= 12.0 && z >= -10.0 && z <= 10.0) {
+      return 0.11;
+    }
+    // Front porch steps & elevated stone porch
+    if (x >= -6.0 && x <= 6.0 && z >= 10.0 && z <= 12.2) {
+      return 0.06;
+    }
+    // City sidewalks
+    if ((z >= 17.9 && z <= 20.1) || (z >= 27.9 && z <= 30.1)) {
+      return 0.09;
+    }
+    return 0;
+  }
+
   teleportPlayer(x, z) {
     this.player.x = x;
-    this.player.y = 0;
+    this.player.y = this.getGroundElevation(x, z);
     this.player.z = z;
     this.player.vx = 0;
     this.player.vy = 0;
@@ -176,17 +192,18 @@ export class PhysicsSystem {
     p.x = resolved.x;
     p.z = resolved.z;
 
-    // Vertical gravity & landing
+    // Vertical gravity, step-up & landing
+    const groundY = this.getGroundElevation(p.x, p.z);
     p.vy += PHYSICS_CONSTANTS.gravity * clampedDt;
     p.y += p.vy * clampedDt;
     p.landingSquash = Math.max(0, p.landingSquash - clampedDt * 5.0);
 
-    if (p.y <= 0) {
+    if (p.y <= groundY) {
       if (!p.grounded && p.vy < -3.0) {
         p.landingSquash = Math.min(1, Math.abs(p.vy) / 10);
         if (callbacks.onLand) callbacks.onLand(p);
       }
-      p.y = 0;
+      p.y = groundY;
       p.vy = 0;
       p.grounded = true;
     }

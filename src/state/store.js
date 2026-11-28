@@ -87,7 +87,8 @@ export function createPortfolioStore(options = {}) {
       activePanelId: null,
       selectedRepoName: null,
       pointerLocked: false,
-      activeModal: null, // null | 'avatar' | 'github'
+      activeModal: null, // null | 'avatar' | 'github' | 'map'
+      tourCompletedSteps: persisted?.tourCompletedSteps || [],
     },
     games: {
       ...DEFAULT_PERSISTED.games,
@@ -103,6 +104,7 @@ export function createPortfolioStore(options = {}) {
       environment: state.environment,
       githubUsername: state.github.username,
       featuredRepo: state.github.featuredRepo,
+      tourCompletedSteps: state.world.tourCompletedSteps,
       games: state.games,
     });
   }
@@ -220,6 +222,32 @@ export function createPortfolioStore(options = {}) {
       persist();
       notify(['games']);
       return true;
+    },
+
+    completeTourStep(stepId) {
+      const prev = state.world.tourCompletedSteps || [];
+      if (prev.includes(stepId)) return;
+      state = {
+        ...state,
+        world: {
+          ...state.world,
+          tourCompletedSteps: [...prev, stepId],
+        },
+      };
+      persist();
+      notify(['world']);
+    },
+
+    resetTourSteps() {
+      state = {
+        ...state,
+        world: {
+          ...state.world,
+          tourCompletedSteps: [],
+        },
+      };
+      persist();
+      notify(['world']);
     },
   };
 }

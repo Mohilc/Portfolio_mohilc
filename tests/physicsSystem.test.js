@@ -67,4 +67,12 @@ describe('PhysicsSystem', () => {
     const dampedSpeed = Math.hypot(physics.player.vx, physics.player.vz);
     expect(dampedSpeed).toBeLessThan(movingSpeed * 0.2);
   });
+
+  it('computes physical ground step elevation for porch stairs, interior floors, and sidewalks', () => {
+    const physics = new PhysicsSystem();
+    expect(physics.getGroundElevation(0, 14.5)).toBe(0);
+    expect(physics.getGroundElevation(0, 11.2)).toBeCloseTo(0.06, 4);
+    expect(physics.getGroundElevation(-6, 5)).toBeCloseTo(0.11, 4);
+    expect(physics.getGroundElevation(0, 19.0)).toBeCloseTo(0.09, 4);
+  });
 });

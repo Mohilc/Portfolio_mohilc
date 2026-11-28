@@ -40,4 +40,19 @@ describe('Portfolio Store', () => {
     store.setWorldState({ activeRoomId: 'study' });
     expect(calls).toBe(1);
   });
+
+  it('tracks and persists interactive tour step progress', () => {
+    const storage = createMemoryStorage();
+    const store1 = createPortfolioStore({ storage });
+
+    store1.completeTourStep('step-call');
+    store1.completeTourStep('step-call');
+    store1.completeTourStep('step-lounge');
+    expect(store1.getState().world.tourCompletedSteps).toEqual(['step-call', 'step-lounge']);
+
+    const store2 = createPortfolioStore({ storage });
+    expect(store2.getState().world.tourCompletedSteps).toEqual(['step-call', 'step-lounge']);
+    store2.resetTourSteps();
+    expect(store2.getState().world.tourCompletedSteps).toEqual([]);
+  });
 });
