@@ -45,6 +45,7 @@ export class WorldMap {
     onTeleportRoom,
     onTeleportPoint,
     onSetWaypoint,
+    onCallTaxi,
     onOpenTrigger,
   }) {
     this.minimapCanvas = minimapCanvas;
@@ -56,13 +57,21 @@ export class WorldMap {
     this.onTeleportRoom = onTeleportRoom;
     this.onTeleportPoint = onTeleportPoint;
     this.onSetWaypoint = onSetWaypoint;
+    this.onCallTaxi = onCallTaxi;
     this.onOpenTrigger = onOpenTrigger;
 
     this.selectedTrigger = INTERACTIVE_TRIGGERS[0];
     this.filterText = '';
+    this.lastPlayerPos = { x: 0, z: 14 };
+    this.lastPlayerAngle = 0;
+    this.lastCars = [];
+    this.lastWaypoint = null;
+    this.lastElapsed = 0;
+    this.lastVehicles = null;
 
     if (minimapCanvas) {
       minimapCanvas.addEventListener('click', () => this.open());
+      this.drawWorldOnCanvas(this.minimapCanvas, this.lastPlayerPos, 0, [], null, 0, false);
     }
     if (closeBtn) {
       closeBtn.addEventListener('click', () => this.close());
@@ -82,6 +91,16 @@ export class WorldMap {
     this.modalEl.classList.remove('hidden');
     this.renderDirectory();
     this.renderSelection();
+    this.drawWorldOnCanvas(
+      this.fullCanvas,
+      this.lastPlayerPos,
+      this.lastPlayerAngle,
+      this.lastCars,
+      this.lastWaypoint,
+      this.lastElapsed,
+      true,
+      this.lastVehicles
+    );
     soundService.playOpenDrawer();
   }
 
@@ -190,13 +209,19 @@ export class WorldMap {
           <p class="hint-text">${t.prompt}</p>
         </div>
         <div class="detail-actions">
-          <button class="pixel-btn accent small" id="map-btn-teleport">TELEPORT HERE</button>
-          <button class="pixel-btn small" id="map-btn-waypoint">SET WAYPOINT</button>
+          <button class="pixel-btn accent small" id="map-btn-taxi">🚖 CALL TAXI HERE</button>
+          <button class="pixel-btn small" id="map-btn-teleport">⚡ TELEPORT</button>
+          <button class="pixel-btn small" id="map-btn-waypoint">📍 WAYPOINT</button>
           <button class="pixel-btn small" id="map-btn-open">OPEN PANEL</button>
         </div>
       </div>
     `;
 
+    this.selectionEl.querySelector('#map-btn-taxi').addEventListener('click', () => {
+      soundService.playHorn();
+      this.close();
+      if (this.onCallTaxi) this.onCallTaxi({ x: t.x, z: t.z, title: t.title });
+    });
     this.selectionEl.querySelector('#map-btn-teleport').addEventListener('click', () => {
       soundService.playRoomEnter();
       this.close();
@@ -214,7 +239,7 @@ export class WorldMap {
     });
   }
 
-  drawWorldOnCanvas(canvas, playerPos, playerAngle, cars = [], waypoint = null, elapsed = 0, showLabels = false) {
+  drawWorldOnCanvas(canvas, playerPos, playerAngle, cars = [], waypoint = null, elapsed = 0, showLabels = false, vehicles = null) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const w = canvas.width;
@@ -301,6 +326,29 @@ export class WorldMap {
       }
     }
 
+    // Live Parked / Driven Vehicles (Cycle, Motorbike, Taxi)
+    if (vehicles) {
+      const vStyles = [
+        { v: vehicles.cycle, color: '#4ade80', label: 'CYCLE' },
+        { v: vehicles.motorbike, color: '#fb7185', label: 'BIKE' },
+        { v: vehicles.taxi, color: '#facc15', label: 'TAXI' },
+      ];
+      for (const item of vStyles) {
+        if (!item.v) continue;
+        const vp = worldToMapPx(item.v.x, item.v.z, w, h);
+        ctx.fillStyle = item.color;
+        ctx.fillRect(vp.x - (showLabels ? 4 : 2.5), vp.y - (showLabels ? 4 : 2.5), showLabels ? 8 : 5, showLabels ? 8 : 5);
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(vp.x - (showLabels ? 4 : 2.5), vp.y - (showLabels ? 4 : 2.5), showLabels ? 8 : 5, showLabels ? 8 : 5);
+        if (showLabels) {
+          ctx.fillStyle = item.color;
+          ctx.font = 'bold 8px monospace';
+          ctx.fillText(item.label, vp.x + 6, vp.y + 3);
+        }
+      }
+    }
+
     // Active Waypoint / Tour Target Pulse
     if (waypoint) {
       const wp = worldToMapPx(waypoint.x, waypoint.z, w, h);
@@ -330,10 +378,16 @@ export class WorldMap {
     ctx.restore();
   }
 
-  update(playerPos, playerAngle, cars, waypoint, elapsed) {
-    this.drawWorldOnCanvas(this.minimapCanvas, playerPos, playerAngle, cars, waypoint, elapsed, false);
+  update(playerPos, playerAngle, cars, waypoint, elapsed, vehicles = null) {
+    this.lastPlayerPos = playerPos;
+    this.lastPlayerAngle = playerAngle;
+    this.lastCars = cars;
+    this.lastWaypoint = waypoint;
+    this.lastElapsed = elapsed;
+    this.lastVehicles = vehicles;
+    this.drawWorldOnCanvas(this.minimapCanvas, playerPos, playerAngle, cars, waypoint, elapsed, false, vehicles);
     if (this.isOpen()) {
-      this.drawWorldOnCanvas(this.fullCanvas, playerPos, playerAngle, cars, waypoint, elapsed, true);
+      this.drawWorldOnCanvas(this.fullCanvas, playerPos, playerAngle, cars, waypoint, elapsed, true, vehicles);
     }
   }
 }

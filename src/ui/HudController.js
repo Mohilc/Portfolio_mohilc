@@ -18,6 +18,11 @@ export class HudController {
       onOpenMap,
       onToggleDrone,
       onRecallDrone,
+      onCallTaxi,
+      onMountCycle,
+      onMountMoto,
+      onExitRide,
+      onVehicleHorn,
       onToggleTouch,
       onZoom,
       avatarModal,
@@ -34,6 +39,11 @@ export class HudController {
     this.onOpenMap = onOpenMap;
     this.onToggleDrone = onToggleDrone;
     this.onRecallDrone = onRecallDrone;
+    this.onCallTaxi = onCallTaxi;
+    this.onMountCycle = onMountCycle;
+    this.onMountMoto = onMountMoto;
+    this.onExitRide = onExitRide;
+    this.onVehicleHorn = onVehicleHorn;
     this.onToggleTouch = onToggleTouch;
     this.onZoom = onZoom;
     this.avatarModal = avatarModal;
@@ -46,17 +56,26 @@ export class HudController {
       githubStatus: document.getElementById('hud-github-status'),
       menuPanel: document.getElementById('hud-menu-panel'),
       mobileMenuBtn: document.getElementById('btn-mobile-menu'),
+      mobileTaxiBtn: document.getElementById('btn-taxi-mobile'),
       mobileDroneBtn: document.getElementById('btn-drone-mode-mobile'),
       mobileMapBtn: document.getElementById('btn-map-modal-mobile'),
       projectsBtn: document.getElementById('btn-projects-modal'),
       guideBtn: document.getElementById('btn-guide-modal'),
       mapBtn: document.getElementById('btn-map-modal'),
+      taxiBtn: document.getElementById('btn-taxi-call'),
+      cycleBtn: document.getElementById('btn-ride-cycle'),
+      motoBtn: document.getElementById('btn-ride-moto'),
       droneBtn: document.getElementById('btn-drone-mode'),
       touchBtn: document.getElementById('btn-touch-toggle'),
       droneBanner: document.getElementById('drone-hud-banner'),
       droneAlt: document.getElementById('drone-alt'),
       droneRecallBtn: document.getElementById('btn-drone-recall'),
       droneLandBtn: document.getElementById('btn-drone-land'),
+      rideBanner: document.getElementById('ride-hud-banner'),
+      rideStatusText: document.getElementById('ride-status-text'),
+      rideHornBtn: document.getElementById('btn-ride-horn'),
+      rideTaxiDestBtn: document.getElementById('btn-ride-taxi-dest'),
+      rideExitBtn: document.getElementById('btn-ride-exit'),
       contactBtn: document.getElementById('btn-contact-modal'),
       zoomInBtn: document.getElementById('btn-zoom-in'),
       zoomOutBtn: document.getElementById('btn-zoom-out'),
@@ -99,6 +118,7 @@ export class HudController {
     this.els.mobileMenuBtn?.addEventListener('click', () => {
       this.els.menuPanel?.classList.toggle('open');
     });
+    this.els.mobileTaxiBtn?.addEventListener('click', () => this.onCallTaxi?.());
     this.els.mobileDroneBtn?.addEventListener('click', () => this.onToggleDrone());
     this.els.mobileMapBtn?.addEventListener('click', () => this.onOpenMap());
 
@@ -114,6 +134,18 @@ export class HudController {
       this.els.menuPanel?.classList.remove('open');
       this.onOpenMap();
     });
+    this.els.taxiBtn?.addEventListener('click', () => {
+      this.els.menuPanel?.classList.remove('open');
+      this.onCallTaxi?.();
+    });
+    this.els.cycleBtn?.addEventListener('click', () => {
+      this.els.menuPanel?.classList.remove('open');
+      this.onMountCycle?.();
+    });
+    this.els.motoBtn?.addEventListener('click', () => {
+      this.els.menuPanel?.classList.remove('open');
+      this.onMountMoto?.();
+    });
     this.els.droneBtn?.addEventListener('click', () => {
       this.els.menuPanel?.classList.remove('open');
       this.onToggleDrone();
@@ -121,6 +153,9 @@ export class HudController {
     this.els.touchBtn?.addEventListener('click', () => this.onToggleTouch());
     this.els.droneRecallBtn?.addEventListener('click', () => this.onRecallDrone());
     this.els.droneLandBtn?.addEventListener('click', () => this.onToggleDrone(false));
+    this.els.rideHornBtn?.addEventListener('click', () => this.onVehicleHorn?.());
+    this.els.rideTaxiDestBtn?.addEventListener('click', () => this.onCallTaxi?.());
+    this.els.rideExitBtn?.addEventListener('click', () => this.onExitRide?.());
     this.els.contactBtn.addEventListener('click', () => {
       this.els.menuPanel?.classList.remove('open');
       this.onOpenContact();
@@ -224,6 +259,34 @@ export class HudController {
     }
     if (this.els.droneAlt) {
       this.els.droneAlt.textContent = `${altitude.toFixed(1)}m`;
+    }
+  }
+
+  setRideStatus(mountInfo, taxiPhase = 'parked', destTitle = null) {
+    const isArriving = !mountInfo && taxiPhase === 'arriving';
+    const show = Boolean(mountInfo || isArriving);
+    this.els.rideBanner?.classList.toggle('hidden', !show);
+    if (!show || !this.els.rideStatusText) return;
+
+    const showDestBtn = isArriving || mountInfo?.id === 'taxi';
+    this.els.rideTaxiDestBtn?.classList.toggle('hidden', !showDestBtn);
+
+    if (isArriving) {
+      this.els.rideStatusText.textContent = destTitle
+        ? `🚖 TAXI ON THE WAY TO PICK YOU UP (THEN -> ${destTitle})...`
+        : '🚖 YELLOW CAB EN ROUTE TO YOUR LOCATION...';
+      return;
+    }
+
+    const spdKmh = Math.round((mountInfo.speed || 0) * 3.6);
+    if (mountInfo.id === 'cycle') {
+      this.els.rideStatusText.textContent = `🚲 PIXEL BICYCLE · ${spdKmh} km/h · WASD PEDAL · H BELL · F EXIT`;
+    } else if (mountInfo.id === 'motorbike') {
+      this.els.rideStatusText.textContent = `🏍 TURBO MOTORBIKE · ${spdKmh} km/h · WASD DRIVE · H HORN · F EXIT`;
+    } else if (taxiPhase === 'autopilot') {
+      this.els.rideStatusText.textContent = `🚖 CHAUFFEUR TAXI -> ${destTitle || 'DESTINATION'} (${spdKmh} km/h) · F EXIT`;
+    } else {
+      this.els.rideStatusText.textContent = `🚖 DRIVING YELLOW TAXI · ${spdKmh} km/h · WASD STEER · H HONK · F EXIT`;
     }
   }
 }

@@ -46,6 +46,8 @@ export class InteractiveDrawer {
     onEmitBurst,
     onTeleportRoom,
     onToggleDrone,
+    onMountVehicle,
+    onTaxiDispatch,
     avatarModal,
     githubModal,
   }) {
@@ -57,6 +59,8 @@ export class InteractiveDrawer {
     this.onEmitBurst = onEmitBurst;
     this.onTeleportRoom = onTeleportRoom;
     this.onToggleDrone = onToggleDrone;
+    this.onMountVehicle = onMountVehicle;
+    this.onTaxiDispatch = onTaxiDispatch;
     this.avatarModal = avatarModal;
     this.githubModal = githubModal;
 
@@ -85,6 +89,11 @@ export class InteractiveDrawer {
     }
     if (trigger.kind === 'fly_drone') {
       if (this.onToggleDrone) this.onToggleDrone(true);
+      return;
+    }
+    if (trigger.kind === 'ride_cycle' || trigger.kind === 'ride_moto') {
+      const vType = trigger.kind === 'ride_cycle' ? 'cycle' : 'motorbike';
+      if (this.onMountVehicle) this.onMountVehicle(vType);
       return;
     }
 
@@ -184,6 +193,9 @@ export class InteractiveDrawer {
         break;
       case 'linkedin_spot':
         this.renderLinkedinSpot(gh);
+        break;
+      case 'call_taxi':
+        this.renderTaxiDispatch();
         break;
       default:
         this.bodyEl.innerHTML = `<p>Interactive trigger: ${escapeHtml(this.activeTrigger.title)}</p>`;
@@ -909,6 +921,83 @@ export class InteractiveDrawer {
 
     this.bodyEl.querySelector('#li-open-call').addEventListener('click', () => {
       this.renderCallingStation(this.store.getState().github);
+    });
+  }
+
+  renderTaxiDispatch() {
+    const spots = INTERACTIVE_TRIGGERS.filter(
+      (t) => !['parked-cycle', 'parked-moto', 'taxi-stand'].includes(t.id)
+    );
+    const districtRooms = ROOMS.filter((r) => !['avenue', 'downtown-skyline'].includes(r.id));
+
+    this.bodyEl.innerHTML = `
+      <div class="bio-panel">
+        <div class="info-banner" style="padding:10px;background:#0f172a;border:2px solid var(--gold);">
+          <strong>🚖 CITY TAXI & EXPRESS RIDE DISPATCH</strong>
+          <p class="hint-text" style="margin-top:4px;">
+            Tired of walking? Summon a Yellow Cab to chauffeur you straight to any spot, drive the cab yourself, or hop on a Cycle / Motorbike!
+          </p>
+        </div>
+
+        <div class="detail-actions">
+          <button class="pixel-btn accent small" id="taxi-drive-self">🚖 DRIVE TAXI MYSELF</button>
+          <button class="pixel-btn small" id="taxi-ride-cycle">🚲 RIDE BICYCLE</button>
+          <button class="pixel-btn small" id="taxi-ride-moto">🏍 RIDE MOTORBIKE</button>
+        </div>
+
+        <div>
+          <div class="map-dir-title">QUICK DISTRICT & ROOM STOPS</div>
+          <div class="chip-row">
+            ${districtRooms
+              .map(
+                (r) =>
+                  `<button class="pixel-btn small" data-taxi-dest="${r.spawn.x},${r.spawn.z}" data-taxi-title="${escapeHtml(r.name)}">🚖 ${escapeHtml(r.name)}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div>
+          <div class="map-dir-title">ALL WORLD LANDMARKS (${spots.length})</div>
+          <div class="chip-grid">
+            ${spots
+              .map(
+                (s) => `
+              <button class="repo-card" data-taxi-dest="${s.x},${s.z}" data-taxi-title="${escapeHtml(s.title)}">
+                <div class="repo-card-top">
+                  <strong>🚖 ${escapeHtml(s.title)}</strong>
+                  <span class="pixel-badge small">${escapeHtml(s.roomId.toUpperCase())}</span>
+                </div>
+                <p>${escapeHtml(s.prompt)}</p>
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.bodyEl.querySelector('#taxi-drive-self').addEventListener('click', () => {
+      this.close();
+      this.onMountVehicle?.('taxi');
+    });
+    this.bodyEl.querySelector('#taxi-ride-cycle').addEventListener('click', () => {
+      this.close();
+      this.onMountVehicle?.('cycle');
+    });
+    this.bodyEl.querySelector('#taxi-ride-moto').addEventListener('click', () => {
+      this.close();
+      this.onMountVehicle?.('motorbike');
+    });
+
+    this.bodyEl.querySelectorAll('[data-taxi-dest]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [x, z] = btn.dataset.taxiDest.split(',').map(Number);
+        const title = btn.dataset.taxiTitle || 'Destination';
+        this.close();
+        this.onTaxiDispatch?.({ x, z, title });
+      });
     });
   }
 }

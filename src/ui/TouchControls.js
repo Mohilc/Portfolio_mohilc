@@ -3,12 +3,15 @@
  * Supports smooth 360-degree walking & Drone Flight thumbstick plus context actions.
  */
 export class TouchControls {
-  constructor(rootEl, { onJump, onInteract, onToggleDrone, onRecallDrone }) {
+  constructor(rootEl, { onJump, onInteract, onToggleDrone, onRecallDrone, onCallTaxi, onExitRide, onHorn }) {
     this.rootEl = rootEl;
     this.onJump = onJump;
     this.onInteract = onInteract;
     this.onToggleDrone = onToggleDrone;
     this.onRecallDrone = onRecallDrone;
+    this.onCallTaxi = onCallTaxi;
+    this.onExitRide = onExitRide;
+    this.onHorn = onHorn;
 
     this.joy = { x: 0, y: 0 };
     this.climbInput = 0;
@@ -50,13 +53,20 @@ export class TouchControls {
         <div class="touch-walk-group" id="touch-walk-group">
           <button class="pixel-btn touch-btn accent" id="touch-btn-jump">JUMP</button>
           <button class="pixel-btn touch-btn" id="touch-btn-interact">OPEN (E)</button>
-          <button class="pixel-btn touch-btn" id="touch-btn-drone">🛸 FLY DRONE</button>
+          <button class="pixel-btn touch-btn accent" id="touch-btn-taxi">🚖 TAXI</button>
+          <button class="pixel-btn touch-btn" id="touch-btn-drone">🛸 DRONE</button>
         </div>
         <div class="touch-drone-group hidden" id="touch-drone-group">
           <button class="pixel-btn touch-btn accent" id="touch-btn-up">▲ UP</button>
           <button class="pixel-btn touch-btn" id="touch-btn-down">▼ DOWN</button>
           <button class="pixel-btn touch-btn" id="touch-btn-scan">SCAN (E)</button>
           <button class="pixel-btn touch-btn danger" id="touch-btn-exit-drone">LAND</button>
+        </div>
+        <div class="touch-ride-group hidden" id="touch-ride-group">
+          <button class="pixel-btn touch-btn" id="touch-btn-horn">🔔 HORN</button>
+          <button class="pixel-btn touch-btn accent" id="touch-btn-taxi-dest">🗺 DEST</button>
+          <button class="pixel-btn touch-btn" id="touch-btn-ride-open">OPEN (E)</button>
+          <button class="pixel-btn touch-btn danger" id="touch-btn-exit-ride">EXIT</button>
         </div>
       </div>
     `;
@@ -103,9 +113,14 @@ export class TouchControls {
 
     this.rootEl.querySelector('#touch-btn-jump').addEventListener('click', () => this.onJump?.());
     this.rootEl.querySelector('#touch-btn-interact').addEventListener('click', () => this.onInteract?.());
+    this.rootEl.querySelector('#touch-btn-taxi').addEventListener('click', () => this.onCallTaxi?.());
     this.rootEl.querySelector('#touch-btn-drone').addEventListener('click', () => this.onToggleDrone?.());
     this.rootEl.querySelector('#touch-btn-scan').addEventListener('click', () => this.onInteract?.());
     this.rootEl.querySelector('#touch-btn-exit-drone').addEventListener('click', () => this.onToggleDrone?.());
+    this.rootEl.querySelector('#touch-btn-horn').addEventListener('click', () => this.onHorn?.());
+    this.rootEl.querySelector('#touch-btn-taxi-dest').addEventListener('click', () => this.onCallTaxi?.());
+    this.rootEl.querySelector('#touch-btn-ride-open').addEventListener('click', () => this.onInteract?.());
+    this.rootEl.querySelector('#touch-btn-exit-ride').addEventListener('click', () => this.onExitRide?.());
 
     const bindHold = (btnId, val) => {
       const btn = this.rootEl.querySelector(btnId);
@@ -130,7 +145,20 @@ export class TouchControls {
     if (!this.rootEl) return;
     this.rootEl.querySelector('#touch-walk-group')?.classList.toggle('hidden', isDrone);
     this.rootEl.querySelector('#touch-drone-group')?.classList.toggle('hidden', !isDrone);
+    if (isDrone) {
+      this.rootEl.querySelector('#touch-ride-group')?.classList.add('hidden');
+    }
     if (!isDrone) this.climbInput = 0;
+  }
+
+  setRideMode(isRiding) {
+    if (!this.rootEl) return;
+    this.rootEl.querySelector('#touch-walk-group')?.classList.toggle('hidden', isRiding);
+    this.rootEl.querySelector('#touch-ride-group')?.classList.toggle('hidden', !isRiding);
+    if (isRiding) {
+      this.rootEl.querySelector('#touch-drone-group')?.classList.add('hidden');
+      this.climbInput = 0;
+    }
   }
 
   getInput() {

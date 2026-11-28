@@ -32,8 +32,9 @@
             <span class="hud-subtitle" id="hud-github-status">SYNCING GITHUB...</span>
           </div>
           <div class="hud-compact-btns">
+            <button class="pixel-btn accent small" id="btn-taxi-mobile" title="Call Taxi Cab (T)">🚖 TAXI</button>
             <button class="pixel-btn accent small" id="btn-drone-mode-mobile" title="Fly 3D Lab Drone">🛸</button>
-            <button class="pixel-btn small" id="btn-map-modal-mobile" title="World Map">MAP</button>
+            <button class="pixel-btn accent small" id="btn-map-modal-mobile" title="World Map (B)">🗺 MAP</button>
             <button class="pixel-btn small" id="btn-mobile-menu" title="Toggle Menu">☰ MENU</button>
           </div>
         </div>
@@ -59,7 +60,16 @@
               GUIDE
             </button>
             <button class="pixel-btn accent" id="btn-map-modal" title="Open Full Interactive World Map (B)">
-              MAP
+              🗺 MAP (B)
+            </button>
+            <button class="pixel-btn accent" id="btn-taxi-call" title="Call a Taxi to Any World Location (T)">
+              🚖 TAXI (T)
+            </button>
+            <button class="pixel-btn" id="btn-ride-cycle" title="Ride Pixel Bicycle (Fast Eco Ride)">
+              🚲 CYCLE
+            </button>
+            <button class="pixel-btn" id="btn-ride-moto" title="Ride Turbo Motorbike (Fastest Ride)">
+              🏍 BIKE
             </button>
             <button class="pixel-btn accent" id="btn-drone-mode" title="Take RC Controller & Fly 3D Lab Drone (F)">
               🛸 DRONE
@@ -103,6 +113,16 @@
         </div>
       </div>
 
+      <!-- Vehicle Ride Mode Banner -->
+      <div id="ride-hud-banner" class="pixel-panel hidden" role="status">
+        <span id="ride-status-text">🚲 RIDING PIXEL BICYCLE · WASD DRIVE · H BELL · F EXIT</span>
+        <div class="detail-actions">
+          <button class="pixel-btn small" id="btn-ride-horn">🔔 HORN/BELL (H)</button>
+          <button class="pixel-btn accent small" id="btn-ride-taxi-dest">🗺 TAXI DEST</button>
+          <button class="pixel-btn danger small" id="btn-ride-exit">EXIT RIDE (F)</button>
+        </div>
+      </div>
+
       <!-- Click-to-Lock / Controls Helper Banner -->
       <div id="pointer-lock-banner" class="pixel-panel">
         <span id="pointer-status-dot" class="status-dot"></span>
@@ -128,7 +148,7 @@
       <!-- Live Minimap Dock -->
       <aside id="minimap-dock" class="pixel-panel" title="Click to open Full Interactive Map">
         <canvas id="minimap-canvas" width="176" height="156"></canvas>
-        <div class="minimap-caption">WORLD MAP (CLICK / B)</div>
+        <div class="minimap-caption">🗺 WORLD MAP (CLICK / B)</div>
       </aside>
 
       <!-- Virtual Hand/Touch Controls (Auto-shown on phones/tablets or via PAD button) -->
@@ -157,6 +177,13 @@
           <div class="map-modal-grid">
             <div class="map-canvas-col">
               <canvas id="world-map-full-canvas" width="600" height="520" class="pixel-canvas"></canvas>
+              <div class="map-legend">
+                <span>⬜ ▲ YOU</span>
+                <span style="color:#facc15">■ TAXI</span>
+                <span style="color:#4ade80">■ CYCLE</span>
+                <span style="color:#fb7185">■ BIKE</span>
+                <span>· CLICK ANY PIN OR ROAD</span>
+              </div>
               <div id="map-selection-card"></div>
             </div>
             <div id="map-directory" class="map-directory"></div>

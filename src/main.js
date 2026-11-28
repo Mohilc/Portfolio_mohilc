@@ -11,6 +11,7 @@ import { ParticlePoolManager } from './engine/ObjectPool.js';
 import { LightingSystem } from './engine/LightingSystem.js';
 import { PhysicsSystem } from './engine/PhysicsSystem.js';
 import { DroneController } from './engine/DroneController.js';
+import { VehicleSystem } from './engine/VehicleSystem.js';
 import { ROOMS } from './world/HouseData.js';
 import { HouseBuilder } from './world/HouseBuilder.js';
 import { CityBuilder } from './world/CityBuilder.js';
@@ -71,6 +72,7 @@ droneController.attachMeshes(
   houseBuilder.dronePropellers,
   houseBuilder.droneGroundRing
 );
+const vehicleSystem = new VehicleSystem(scene);
 
 // UI Controllers
 async function syncGithub(username, featuredRepo, forceRefresh = false) {
@@ -117,6 +119,8 @@ const drawer = new InteractiveDrawer({
   onEmitBurst: (x, y, z) => particlePool.emitBurst(x, y, z, 14),
   onTeleportRoom: (roomId) => teleportToRoom(roomId),
   onToggleDrone: (forceState) => toggleDroneMode(forceState),
+  onMountVehicle: (vType) => mountRide(vType),
+  onTaxiDispatch: (dest) => dispatchTaxiTo(dest),
   avatarModal,
   githubModal,
 });
@@ -125,7 +129,12 @@ let currentNearbyTrigger = null;
 
 const touchControls = new TouchControls(document.getElementById('touch-controls'), {
   onJump: () => {
-    if (!drawer.isOpen() && !store.getState().world.activeModal && !droneController.state.active) {
+    if (
+      !drawer.isOpen() &&
+      !store.getState().world.activeModal &&
+      !droneController.state.active &&
+      !vehicleSystem.activeVehicle
+    ) {
       physicsSystem.requestJump();
     }
   },
@@ -135,11 +144,98 @@ const touchControls = new TouchControls(document.getElementById('touch-controls'
   },
   onToggleDrone: () => toggleDroneMode(),
   onRecallDrone: () => droneController.recallToPad(),
+  onCallTaxi: () => openTaxiDispatcher(),
+  onExitRide: () => exitRide(),
+  onHorn: () => playVehicleHorn(),
 });
+
+function playVehicleHorn() {
+  if (vehicleSystem.activeVehicle === 'cycle') soundService.playBell();
+  else soundService.playHorn();
+}
+
+function mountRide(type) {
+  if (droneController.state.active) toggleDroneMode(false);
+  cameraRig.unlock();
+  if (drawer.isOpen()) drawer.close();
+  if (worldMap.isOpen()) worldMap.close();
+
+  const { x: px, z: pz } = physicsSystem.player;
+  // Step onto patio driveway if mounting cycle/motorbike from inside house rooms
+  if (type !== 'taxi' && Math.abs(px) < 12.2 && Math.abs(pz) < 10.2) {
+    physicsSystem.teleportPlayer(-2.0, 15.0);
+    avatarBuilder.root.position.set(-2.0, 0, 15.0);
+  }
+
+  vehicleSystem.mountVehicle(type, { x: physicsSystem.player.x, z: physicsSystem.player.z });
+  if (type === 'cycle') soundService.playBell();
+  else soundService.playHorn();
+  particlePool.emitBurst(physicsSystem.player.x, 1.0, physicsSystem.player.z, 10);
+  touchControls.setRideMode(true);
+  hud.setRideStatus(
+    vehicleSystem.getActiveMountPosition(),
+    vehicleSystem.vehicles.taxi.phase,
+    vehicleSystem.vehicles.taxi.target?.title
+  );
+}
+
+function exitRide() {
+  const taxi = vehicleSystem.vehicles.taxi;
+  if (!vehicleSystem.activeVehicle && taxi.phase !== 'arriving') return;
+  const prev = vehicleSystem.dismount();
+  taxi.phase = 'parked';
+  taxi.pickupPos = null;
+  taxi.pendingDest = null;
+
+  if (prev && vehicleSystem.vehicles[prev]) {
+    const v = vehicleSystem.vehicles[prev];
+    const exitX = prev === 'taxi' ? v.x + 1.2 : v.x;
+    physicsSystem.teleportPlayer(exitX, v.z);
+    avatarBuilder.root.position.set(physicsSystem.player.x, 0, physicsSystem.player.z);
+  }
+  avatarBuilder.updateAnimation(0.016, false, avatarBuilder.facingAngle, physicsSystem.player, false, null);
+  touchControls.setRideMode(false);
+  hud.setRideStatus(null, 'parked', null);
+  soundService.playClose();
+}
+
+function openTaxiDispatcher() {
+  cameraRig.unlock();
+  if (droneController.state.active) toggleDroneMode(false);
+  if (worldMap.isOpen()) worldMap.close();
+  drawer.open({
+    id: 'taxi-stand',
+    roomId: 'avenue',
+    title: 'CITY TAXI DISPATCH',
+    kind: 'call_taxi',
+    markerPos: [physicsSystem.player.x, 2.2, physicsSystem.player.z],
+  });
+}
+
+function dispatchTaxiTo(destination) {
+  if (droneController.state.active) toggleDroneMode(false);
+  if (drawer.isOpen()) drawer.close();
+  if (worldMap.isOpen()) worldMap.close();
+  if (vehicleSystem.activeVehicle && vehicleSystem.activeVehicle !== 'taxi') {
+    vehicleSystem.dismount();
+  }
+  vehicleSystem.callTaxi({ x: physicsSystem.player.x, z: physicsSystem.player.z }, destination);
+  soundService.playHorn();
+  particlePool.emitBurst(physicsSystem.player.x, 1.2, physicsSystem.player.z, 10);
+  touchControls.setRideMode(Boolean(vehicleSystem.activeVehicle));
+  hud.setRideStatus(
+    vehicleSystem.getActiveMountPosition(),
+    vehicleSystem.vehicles.taxi.phase,
+    destination?.title
+  );
+}
 
 function toggleDroneMode(forceState) {
   const next = typeof forceState === 'boolean' ? forceState : !droneController.state.active;
   if (next) {
+    if (vehicleSystem.activeVehicle || vehicleSystem.vehicles.taxi.phase === 'arriving') {
+      exitRide();
+    }
     if (drawer.isOpen()) drawer.close();
     if (worldMap.isOpen()) worldMap.close();
     droneController.enterPilotMode();
@@ -153,6 +249,9 @@ function toggleDroneMode(forceState) {
 }
 
 function teleportToPoint(x, z) {
+  if (vehicleSystem.activeVehicle || vehicleSystem.vehicles.taxi.phase === 'arriving') {
+    exitRide();
+  }
   physicsSystem.teleportPlayer(x, z);
   avatarBuilder.root.position.set(x, physicsSystem.player.y, z);
   particlePool.emitBurst(x, 1.0, z, 8);
@@ -176,6 +275,7 @@ const worldMap = new WorldMap({
   onTeleportRoom: (roomId) => teleportToRoom(roomId),
   onTeleportPoint: teleportToPoint,
   onSetWaypoint: (wp) => tourGuide.setCustomWaypoint(wp),
+  onCallTaxi: (dest) => dispatchTaxiTo(dest),
   onOpenTrigger: (trigger) => {
     cameraRig.unlock();
     tourGuide.markTriggerVisited(trigger.id);
@@ -247,6 +347,11 @@ const hud = new HudController(store, {
     hud.setDroneStatus(false);
     soundService.playCollect();
   },
+  onCallTaxi: () => openTaxiDispatcher(),
+  onMountCycle: () => mountRide('cycle'),
+  onMountMoto: () => mountRide('motorbike'),
+  onExitRide: () => exitRide(),
+  onVehicleHorn: () => playVehicleHorn(),
   onToggleTouch: () => {
     touchControls.toggle();
     soundService.playCollect();
@@ -319,13 +424,28 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     if (!drawer.isOpen() && !store.getState().world.activeModal) {
       e.preventDefault();
-      if (!droneController.state.active) {
+      if (vehicleSystem.activeVehicle) {
+        playVehicleHorn();
+      } else if (!droneController.state.active) {
         physicsSystem.requestJump();
       }
     }
   } else if (e.code === 'KeyF') {
     if (!drawer.isOpen() && !store.getState().world.activeModal) {
-      toggleDroneMode();
+      if (vehicleSystem.activeVehicle || vehicleSystem.vehicles.taxi.phase === 'arriving') {
+        exitRide();
+      } else {
+        toggleDroneMode();
+      }
+    }
+  } else if (e.code === 'KeyT') {
+    if (!store.getState().world.activeModal) {
+      if (drawer.isOpen() && drawer.activeTrigger?.kind === 'call_taxi') drawer.close();
+      else openTaxiDispatcher();
+    }
+  } else if (e.code === 'KeyH') {
+    if (vehicleSystem.activeVehicle) {
+      playVehicleHorn();
     }
   } else if (e.code === 'KeyE') {
     if (store.getState().world.activeModal) return;
@@ -337,6 +457,7 @@ window.addEventListener('keydown', (e) => {
     if (store.getState().world.activeModal === 'github') githubModal.close();
     if (store.getState().world.activeModal === 'map') worldMap.close();
     if (droneController.state.active) toggleDroneMode(false);
+    if (vehicleSystem.activeVehicle || vehicleSystem.vehicles.taxi.phase === 'arriving') exitRide();
   } else if (e.code === 'KeyB') {
     if (worldMap.isOpen()) worldMap.close();
     else {
@@ -399,6 +520,7 @@ let stepParticleTimer = 0;
 let smokeTimer = 0;
 let lastHitSfxAt = 0;
 let lastRoomId = store.getState().world.activeRoomId;
+let wasRidingUi = false;
 
 function animate() {
   requestAnimationFrame(animate);
@@ -406,9 +528,10 @@ function animate() {
   const dt = Math.min(0.05, clock.getDelta());
   const elapsed = clock.elapsedTime;
 
-  // Avatar / Drone Movement & Realistic 3D Physics
+  // Avatar / Drone / Vehicle Movement & Realistic 3D Physics
   const uiBlocking = drawer.isOpen() || Boolean(store.getState().world.activeModal);
   const droneActive = droneController.state.active;
+  const ridingMount = Boolean(vehicleSystem.activeVehicle);
   let wishX = 0;
   let wishZ = 0;
   let climbInput = 0;
@@ -443,27 +566,32 @@ function animate() {
     }
   }
 
-  const physState = physicsSystem.step(dt, droneActive ? 0 : wishX, droneActive ? 0 : wishZ, {
-    onJump: (p) => {
-      soundService.playTone(340, 0.08, 'triangle', 0.04);
-      particlePool.emitFootstep(p.x, p.z);
-    },
-    onLand: (p) => {
-      soundService.playTone(120, 0.07, 'triangle', 0.04);
-      particlePool.emitLanding(p.x, p.z);
-    },
-    onPropHit: () => {
-      const now = performance.now();
-      if (now - lastHitSfxAt > 180) {
-        lastHitSfxAt = now;
-        soundService.playTone(210, 0.06, 'square', 0.03);
-      }
-    },
-    onPropBounce: (prop) => {
-      soundService.playTone(170, 0.04, 'triangle', 0.02);
-      particlePool.emitFootstep(prop.x, prop.z);
-    },
-  });
+  const physState = physicsSystem.step(
+    dt,
+    droneActive || ridingMount ? 0 : wishX,
+    droneActive || ridingMount ? 0 : wishZ,
+    {
+      onJump: (p) => {
+        soundService.playTone(340, 0.08, 'triangle', 0.04);
+        particlePool.emitFootstep(p.x, p.z);
+      },
+      onLand: (p) => {
+        soundService.playTone(120, 0.07, 'triangle', 0.04);
+        particlePool.emitLanding(p.x, p.z);
+      },
+      onPropHit: () => {
+        const now = performance.now();
+        if (now - lastHitSfxAt > 180) {
+          lastHitSfxAt = now;
+          soundService.playTone(210, 0.06, 'square', 0.03);
+        }
+      },
+      onPropBounce: (prop) => {
+        soundService.playTone(170, 0.04, 'triangle', 0.02);
+        particlePool.emitFootstep(prop.x, prop.z);
+      },
+    }
+  );
 
   const droneState = droneController.step(dt, {
     wishX: droneActive ? wishX : 0,
@@ -476,21 +604,74 @@ function animate() {
     hud.setDroneStatus(true, droneState.y);
   }
 
-  avatarBuilder.root.position.set(physState.x, physState.y, physState.z);
-  const isMoving = !droneActive && physState.speed > 0.35;
-  const targetAngle = droneActive
-    ? Math.atan2(droneState.x - physState.x, droneState.z - physState.z)
-    : wishX !== 0 || wishZ !== 0
-      ? Math.atan2(wishX, wishZ)
-      : null;
-
-  if (isMoving && physState.grounded) {
-    stepParticleTimer += dt;
-    if (stepParticleTimer > 0.16) {
-      stepParticleTimer = 0;
-      particlePool.emitFootstep(physState.x, physState.z);
-      soundService.playStep();
+  const mountPos = vehicleSystem.step(
+    dt,
+    {
+      wishX: ridingMount ? wishX : 0,
+      wishZ: ridingMount ? wishZ : 0,
+      playerPos: { x: physState.x, z: physState.z },
+    },
+    {
+      onTaxiPickup: (taxi) => {
+        soundService.playHorn();
+        particlePool.emitBurst(taxi.x, 1.2, taxi.z, 12);
+        touchControls.setRideMode(true);
+      },
+      onTaxiArrived: (_title, taxi) => {
+        soundService.playBell();
+        particlePool.emitBurst(taxi.x, 1.5, taxi.z, 14);
+      },
     }
+  );
+
+  let isMoving = false;
+  let targetAngle = null;
+  if (mountPos) {
+    physicsSystem.player.x = mountPos.x;
+    physicsSystem.player.z = mountPos.z;
+    physicsSystem.player.y = 0;
+    avatarBuilder.root.position.set(mountPos.x, 0, mountPos.z);
+    isMoving = mountPos.speed > 0.35;
+    targetAngle = mountPos.yaw;
+    if (isMoving) {
+      stepParticleTimer += dt;
+      if (stepParticleTimer > 0.14) {
+        stepParticleTimer = 0;
+        particlePool.emitFootstep(mountPos.x, mountPos.z);
+      }
+    }
+    avatarBuilder.updateAnimation(dt, isMoving, targetAngle, physState, false, mountPos.id);
+  } else {
+    avatarBuilder.root.position.set(physState.x, physState.y, physState.z);
+    isMoving = !droneActive && physState.speed > 0.35;
+    targetAngle = droneActive
+      ? Math.atan2(droneState.x - physState.x, droneState.z - physState.z)
+      : wishX !== 0 || wishZ !== 0
+        ? Math.atan2(wishX, wishZ)
+        : null;
+
+    if (isMoving && physState.grounded) {
+      stepParticleTimer += dt;
+      if (stepParticleTimer > 0.16) {
+        stepParticleTimer = 0;
+        particlePool.emitFootstep(physState.x, physState.z);
+        soundService.playStep();
+      }
+    }
+    avatarBuilder.updateAnimation(dt, isMoving, targetAngle, physState, droneActive, null);
+  }
+
+  const taxiPhase = vehicleSystem.vehicles.taxi.phase;
+  if (mountPos || taxiPhase === 'arriving') {
+    wasRidingUi = true;
+    const destLabel =
+      vehicleSystem.vehicles.taxi.target?.title ||
+      vehicleSystem.vehicles.taxi.pendingDest?.title ||
+      null;
+    hud.setRideStatus(mountPos, taxiPhase, destLabel);
+  } else if (wasRidingUi) {
+    wasRidingUi = false;
+    hud.setRideStatus(null, 'parked', null);
   }
 
   // Chimney pixel smoke puffs (1st-person roof chimney) & warm hearth embers (Lounge)
@@ -503,8 +684,6 @@ function animate() {
       particlePool.emitSmoke(-2.3, 1.45, 0.7);
     }
   }
-
-  avatarBuilder.updateAnimation(dt, isMoving, targetAngle, physState, droneActive);
 
   const focusPos = droneActive
     ? new THREE.Vector3(droneState.x, droneState.y - 0.6, droneState.z)
@@ -535,7 +714,14 @@ function animate() {
   cityBuilder.update(dt, elapsed);
   worldEntities.update(elapsed);
   const activeWaypoint = tourGuide.update(elapsed, focusPos);
-  worldMap.update(focusPos, droneActive ? droneState.yaw : avatarBuilder.facingAngle, cityBuilder.cars, activeWaypoint, elapsed);
+  worldMap.update(
+    focusPos,
+    droneActive ? droneState.yaw : avatarBuilder.facingAngle,
+    cityBuilder.cars,
+    activeWaypoint,
+    elapsed,
+    vehicleSystem.vehicles
+  );
   lightingSystem.setShadowCenter(focusPos.x, focusPos.z);
   lightingSystem.update(dt);
   particlePool.update(dt, store.getState().environment.timeOfDay);

@@ -83,6 +83,20 @@ class SoundService {
       this.playTone(480, 0.18, 'sine', 0.04, offset);
     }
   }
+
+  playHorn() {
+    // Classic double city cab honk
+    this.playTone(349, 0.11, 'sawtooth', 0.04, 0);
+    this.playTone(440, 0.11, 'sawtooth', 0.035, 0);
+    this.playTone(349, 0.16, 'sawtooth', 0.04, 0.16);
+    this.playTone(440, 0.16, 'sawtooth', 0.035, 0.16);
+  }
+
+  playBell() {
+    // Crisp bicycle handlebar bell
+    this.playTone(1320, 0.1, 'triangle', 0.05, 0);
+    this.playTone(1568, 0.14, 'triangle', 0.05, 0.09);
+  }
 }
 
 export const soundService = new SoundService();

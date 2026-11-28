@@ -286,8 +286,8 @@ body,
   left: 50%;
   transform: translateX(-50%);
   width: min(860px, calc(100vw - 24px));
-  max-height: calc(100vh - 140px);
-  z-index: 40;
+  max-height: calc(100dvh - 104px);
+  z-index: 65;
   display: flex;
   flex-direction: column;
   border-color: var(--accent);
@@ -295,7 +295,7 @@ body,
 
 .modal {
   width: min(560px, calc(100vw - 24px));
-  z-index: 50;
+  z-index: 70;
 }
 
 .drawer-header {
@@ -687,16 +687,22 @@ body,
 
 #minimap-dock {
   position: fixed;
-  bottom: 48px;
+  bottom: 52px;
   right: 12px;
-  z-index: 19;
+  z-index: 30;
   padding: 5px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  border-color: var(--accent);
+  background: rgba(15, 23, 42, 0.96);
+  border: 3px solid var(--gold);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+}
+
+#minimap-dock:has(~ #touch-controls:not(.hidden)) {
+  bottom: 168px;
 }
 
 #minimap-canvas {
@@ -709,12 +715,15 @@ body,
 
 .minimap-caption {
   font-size: 9px;
-  color: var(--accent);
+  color: var(--gold);
   font-weight: 700;
 }
 
 .map-modal {
-  width: min(980px, calc(100vw - 24px));
+  top: 12px;
+  width: min(1020px, calc(100vw - 20px));
+  max-height: calc(100dvh - 24px);
+  z-index: 75;
 }
 
 .map-modal-grid {
@@ -732,7 +741,23 @@ body,
 #world-map-full-canvas {
   width: 100%;
   height: auto;
+  max-height: 54dvh;
+  object-fit: contain;
+  display: block;
+  background: #1e293b;
+  border: 2px solid var(--accent);
   cursor: crosshair;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--text-muted);
+  background: #0f172a;
+  padding: 5px 8px;
+  border: 1px solid #334155;
 }
 
 .map-directory {
@@ -776,7 +801,8 @@ body,
   display: contents;
 }
 
-#drone-hud-banner {
+#drone-hud-banner,
+#ride-hud-banner {
   position: fixed;
   top: 74px;
   left: 50%;
@@ -791,6 +817,10 @@ body,
   border-color: var(--accent);
   font-size: 11px;
   max-width: calc(100vw - 24px);
+}
+
+#ride-hud-banner {
+  border-color: var(--gold);
 }
 
 #touch-controls {
@@ -834,7 +864,8 @@ body,
 }
 
 .touch-walk-group,
-.touch-drone-group {
+.touch-drone-group,
+.touch-ride-group {
   display: grid;
   grid-template-columns: repeat(2, auto);
   gap: 7px;
@@ -894,10 +925,14 @@ body,
   }
 
   #minimap-dock {
-    top: 62px;
-    bottom: auto;
+    top: auto;
+    bottom: 162px;
     right: 6px;
     padding: 3px;
+  }
+
+  #minimap-dock:has(~ #touch-controls.hidden) {
+    bottom: 42px;
   }
 
   #minimap-canvas {
@@ -907,6 +942,14 @@ body,
 
   .minimap-caption {
     font-size: 8px;
+  }
+
+  #drone-hud-banner,
+  #ride-hud-banner {
+    top: auto;
+    bottom: 158px;
+    font-size: 10px;
+    padding: 6px 10px;
   }
 
   #tour-pill {

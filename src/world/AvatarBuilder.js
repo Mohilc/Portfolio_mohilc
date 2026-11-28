@@ -201,16 +201,21 @@ export class AvatarBuilder {
   }
 
   setVisibleForCameraMode(mode) {
-    const visible = mode !== 'firstPerson';
+    this.hiddenByCamera = mode === 'firstPerson';
+    const visible = !this.hiddenByCamera && !this.hiddenByTaxi;
     this.modelGroup.visible = visible;
     this.contactShadow.visible = visible;
   }
 
-  updateAnimation(dt, isMoving, targetAngle, physicsState = null, isPilotingDrone = false) {
+  updateAnimation(dt, isMoving, targetAngle, physicsState = null, isPilotingDrone = false, ridingVehicle = null) {
     this.isMoving = isMoving;
+    this.hiddenByTaxi = ridingVehicle === 'taxi';
+    const visible = !this.hiddenByCamera && !this.hiddenByTaxi;
+    this.modelGroup.visible = visible;
+    this.contactShadow.visible = visible && !ridingVehicle;
 
     if (this.rcControllerGroup) {
-      this.rcControllerGroup.visible = Boolean(isPilotingDrone);
+      this.rcControllerGroup.visible = Boolean(isPilotingDrone) && !ridingVehicle;
     }
 
     // Smooth yaw interpolation
@@ -221,6 +226,29 @@ export class AvatarBuilder {
       this.facingAngle += diff * Math.min(1, dt * 12);
     }
     this.modelGroup.rotation.y = this.facingAngle;
+
+    if (ridingVehicle && this.parts.leftArmPivot) {
+      if (ridingVehicle === 'taxi') return;
+      const isCycle = ridingVehicle === 'cycle';
+      this.modelGroup.position.y = isCycle ? 0.34 : 0.24;
+      this.modelGroup.scale.set(1, 1, 1);
+      this.parts.torsoGroup.rotation.x = isCycle ? 0.24 : 0.32;
+      this.parts.torsoGroup.rotation.y = 0;
+      this.parts.headGroup.rotation.y = 0;
+      this.parts.leftArmPivot.rotation.x = -0.88;
+      this.parts.leftArmPivot.rotation.z = 0.14;
+      this.parts.rightArmPivot.rotation.x = -0.88;
+      this.parts.rightArmPivot.rotation.z = -0.14;
+      if (isCycle && isMoving) {
+        this.walkTime += dt * 12;
+        this.parts.leftLegPivot.rotation.x = -0.58 + Math.sin(this.walkTime) * 0.36;
+        this.parts.rightLegPivot.rotation.x = -0.58 - Math.sin(this.walkTime) * 0.36;
+      } else {
+        this.parts.leftLegPivot.rotation.x = isCycle ? -0.55 : -0.68;
+        this.parts.rightLegPivot.rotation.x = isCycle ? -0.55 : -0.68;
+      }
+      return;
+    }
 
     if (isPilotingDrone && this.parts.leftArmPivot) {
       this.parts.leftArmPivot.rotation.x = -0.85;
