@@ -10,6 +10,7 @@ import { createPixelTextureAtlas } from './engine/TextureAtlas.js';
 import { ParticlePoolManager } from './engine/ObjectPool.js';
 import { LightingSystem } from './engine/LightingSystem.js';
 import { PhysicsSystem } from './engine/PhysicsSystem.js';
+import { DroneController } from './engine/DroneController.js';
 import { ROOMS } from './world/HouseData.js';
 import { HouseBuilder } from './world/HouseBuilder.js';
 import { CityBuilder } from './world/CityBuilder.js';
@@ -23,6 +24,7 @@ import { InteractiveDrawer } from './ui/InteractiveDrawer.js';
 import { HudController } from './ui/HudController.js';
 import { WorldMap } from './ui/WorldMap.js';
 import { TourGuide } from './ui/TourGuide.js';
+import { TouchControls } from './ui/TouchControls.js';
 
 // Read optional URL overrides (?user=...&repo=...)
 const params = new URLSearchParams(window.location.search);
@@ -62,6 +64,13 @@ const physicsSystem = new PhysicsSystem();
 Object.entries(houseBuilder.physicsPropMeshes).forEach(([id, mesh]) => {
   physicsSystem.attachPropMesh(id, mesh);
 });
+
+const droneController = new DroneController();
+droneController.attachMeshes(
+  houseBuilder.droneRotorGroup,
+  houseBuilder.dronePropellers,
+  houseBuilder.droneGroundRing
+);
 
 // UI Controllers
 async function syncGithub(username, featuredRepo, forceRefresh = false) {
@@ -107,11 +116,41 @@ const drawer = new InteractiveDrawer({
   store,
   onEmitBurst: (x, y, z) => particlePool.emitBurst(x, y, z, 14),
   onTeleportRoom: (roomId) => teleportToRoom(roomId),
+  onToggleDrone: (forceState) => toggleDroneMode(forceState),
   avatarModal,
   githubModal,
 });
 
 let currentNearbyTrigger = null;
+
+const touchControls = new TouchControls(document.getElementById('touch-controls'), {
+  onJump: () => {
+    if (!drawer.isOpen() && !store.getState().world.activeModal && !droneController.state.active) {
+      physicsSystem.requestJump();
+    }
+  },
+  onInteract: () => {
+    if (drawer.isOpen()) drawer.close();
+    else openActiveTrigger();
+  },
+  onToggleDrone: () => toggleDroneMode(),
+  onRecallDrone: () => droneController.recallToPad(),
+});
+
+function toggleDroneMode(forceState) {
+  const next = typeof forceState === 'boolean' ? forceState : !droneController.state.active;
+  if (next) {
+    if (drawer.isOpen()) drawer.close();
+    if (worldMap.isOpen()) worldMap.close();
+    droneController.enterPilotMode();
+    soundService.playOpenDrawer();
+  } else {
+    droneController.exitPilotMode(false);
+    soundService.playClose();
+  }
+  touchControls.setDroneMode(next);
+  hud.setDroneStatus(next, droneController.state.y);
+}
 
 function teleportToPoint(x, z) {
   physicsSystem.teleportPlayer(x, z);
@@ -201,6 +240,17 @@ const hud = new HudController(store, {
     if (worldMap.isOpen()) worldMap.close();
     else worldMap.open();
   },
+  onToggleDrone: (forceState) => toggleDroneMode(forceState),
+  onRecallDrone: () => {
+    droneController.exitPilotMode(true);
+    touchControls.setDroneMode(false);
+    hud.setDroneStatus(false);
+    soundService.playCollect();
+  },
+  onToggleTouch: () => {
+    touchControls.toggle();
+    soundService.playCollect();
+  },
   onZoom: (delta) => {
     cameraRig.setZoom(cameraRig.zoom + delta);
   },
@@ -208,9 +258,11 @@ const hud = new HudController(store, {
   githubModal,
 });
 
-// Pointer Lock wiring
+// Pointer Lock wiring (desktop fine pointer only so mobile touch taps remain smooth)
 canvas.addEventListener('click', (e) => {
+  const finePointer = window.matchMedia ? window.matchMedia('(pointer: fine)').matches : true;
   if (
+    finePointer &&
     e.button === 0 &&
     !e.shiftKey &&
     !drawer.isOpen() &&
@@ -267,7 +319,13 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     if (!drawer.isOpen() && !store.getState().world.activeModal) {
       e.preventDefault();
-      physicsSystem.requestJump();
+      if (!droneController.state.active) {
+        physicsSystem.requestJump();
+      }
+    }
+  } else if (e.code === 'KeyF') {
+    if (!drawer.isOpen() && !store.getState().world.activeModal) {
+      toggleDroneMode();
     }
   } else if (e.code === 'KeyE') {
     if (store.getState().world.activeModal) return;
@@ -278,6 +336,7 @@ window.addEventListener('keydown', (e) => {
     if (store.getState().world.activeModal === 'avatar') avatarModal.close();
     if (store.getState().world.activeModal === 'github') githubModal.close();
     if (store.getState().world.activeModal === 'map') worldMap.close();
+    if (droneController.state.active) toggleDroneMode(false);
   } else if (e.code === 'KeyB') {
     if (worldMap.isOpen()) worldMap.close();
     else {
@@ -324,6 +383,7 @@ window.addEventListener('keyup', (e) => {
 window.addEventListener('resize', () => {
   pixelRenderer.resize(window.innerWidth, window.innerHeight);
   cameraRig.resize(window.innerWidth / window.innerHeight);
+  touchControls.autoDetect();
 });
 
 // Kick off live GitHub fetch
@@ -346,14 +406,24 @@ function animate() {
   const dt = Math.min(0.05, clock.getDelta());
   const elapsed = clock.elapsedTime;
 
-  // Avatar Movement & Realistic 3D Physics
+  // Avatar / Drone Movement & Realistic 3D Physics
   const uiBlocking = drawer.isOpen() || Boolean(store.getState().world.activeModal);
+  const droneActive = droneController.state.active;
   let wishX = 0;
   let wishZ = 0;
+  let climbInput = 0;
 
   if (!uiBlocking) {
-    const forwardInput = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-    const strafeInput = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+    const touch = touchControls.getInput();
+    const keyForward = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+    const keyStrafe = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+    const forwardInput = keyForward - touch.y;
+    const strafeInput = keyStrafe + touch.x;
+
+    climbInput =
+      (keys.has('Space') ? 1 : 0) -
+      (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 1 : 0) +
+      touch.climb;
 
     // Optional keyboard orbit (Q / R) when not using mouse
     const orbitSpin = (keys.has('KeyQ') ? 1 : 0) - (keys.has('KeyR') ? 1 : 0);
@@ -362,17 +432,18 @@ function animate() {
       cameraRig.setAngles(euler.y + orbitSpin * dt * 1.9, euler.x);
     }
 
-    if (forwardInput !== 0 || strafeInput !== 0) {
+    if (Math.hypot(forwardInput, strafeInput) > 0.05) {
       const { forward, right } = cameraRig.getHorizontalBasis();
       const vx = forward.x * forwardInput + right.x * strafeInput;
       const vz = forward.z * forwardInput + right.z * strafeInput;
       const len = Math.hypot(vx, vz) || 1;
-      wishX = vx / len;
-      wishZ = vz / len;
+      const mag = Math.min(1, Math.hypot(forwardInput, strafeInput));
+      wishX = (vx / len) * mag;
+      wishZ = (vz / len) * mag;
     }
   }
 
-  const physState = physicsSystem.step(dt, wishX, wishZ, {
+  const physState = physicsSystem.step(dt, droneActive ? 0 : wishX, droneActive ? 0 : wishZ, {
     onJump: (p) => {
       soundService.playTone(340, 0.08, 'triangle', 0.04);
       particlePool.emitFootstep(p.x, p.z);
@@ -394,9 +465,24 @@ function animate() {
     },
   });
 
+  const droneState = droneController.step(dt, {
+    wishX: droneActive ? wishX : 0,
+    wishZ: droneActive ? wishZ : 0,
+    climbInput: droneActive ? climbInput : 0,
+    elapsed,
+  });
+
+  if (droneActive) {
+    hud.setDroneStatus(true, droneState.y);
+  }
+
   avatarBuilder.root.position.set(physState.x, physState.y, physState.z);
-  const isMoving = physState.speed > 0.35;
-  const targetAngle = wishX !== 0 || wishZ !== 0 ? Math.atan2(wishX, wishZ) : null;
+  const isMoving = !droneActive && physState.speed > 0.35;
+  const targetAngle = droneActive
+    ? Math.atan2(droneState.x - physState.x, droneState.z - physState.z)
+    : wishX !== 0 || wishZ !== 0
+      ? Math.atan2(wishX, wishZ)
+      : null;
 
   if (isMoving && physState.grounded) {
     stepParticleTimer += dt;
@@ -418,11 +504,15 @@ function animate() {
     }
   }
 
-  avatarBuilder.updateAnimation(dt, isMoving, targetAngle, physState);
-  cameraRig.updateTarget(avatarBuilder.root.position, dt);
+  avatarBuilder.updateAnimation(dt, isMoving, targetAngle, physState, droneActive);
 
-  // Room & Proximity Triggers
-  const { room, nearby } = triggerSystem.update(avatarBuilder.root.position, elapsed);
+  const focusPos = droneActive
+    ? new THREE.Vector3(droneState.x, droneState.y - 0.6, droneState.z)
+    : avatarBuilder.root.position;
+  cameraRig.updateTarget(focusPos, dt);
+
+  // Room & Proximity Triggers (checks drone aerial position when flying!)
+  const { room, nearby } = triggerSystem.update(focusPos, elapsed);
   if (room.id !== lastRoomId) {
     lastRoomId = room.id;
     soundService.playRoomEnter();
@@ -444,9 +534,9 @@ function animate() {
   houseBuilder.updateAnimations(elapsed, avatarBuilder.root.position, dt);
   cityBuilder.update(dt, elapsed);
   worldEntities.update(elapsed);
-  const activeWaypoint = tourGuide.update(elapsed, avatarBuilder.root.position);
-  worldMap.update(avatarBuilder.root.position, avatarBuilder.facingAngle, cityBuilder.cars, activeWaypoint, elapsed);
-  lightingSystem.setShadowCenter(physState.x, physState.z);
+  const activeWaypoint = tourGuide.update(elapsed, focusPos);
+  worldMap.update(focusPos, droneActive ? droneState.yaw : avatarBuilder.facingAngle, cityBuilder.cars, activeWaypoint, elapsed);
+  lightingSystem.setShadowCenter(focusPos.x, focusPos.z);
   lightingSystem.update(dt);
   particlePool.update(dt, store.getState().environment.timeOfDay);
 

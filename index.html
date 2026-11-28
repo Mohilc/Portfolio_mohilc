@@ -31,55 +31,77 @@
             <h1 class="hud-title" id="hud-portfolio-title">MOHILC.3D</h1>
             <span class="hud-subtitle" id="hud-github-status">SYNCING GITHUB...</span>
           </div>
+          <div class="hud-compact-btns">
+            <button class="pixel-btn accent small" id="btn-drone-mode-mobile" title="Fly 3D Lab Drone">🛸</button>
+            <button class="pixel-btn small" id="btn-map-modal-mobile" title="World Map">MAP</button>
+            <button class="pixel-btn small" id="btn-mobile-menu" title="Toggle Menu">☰ MENU</button>
+          </div>
         </div>
 
-        <nav class="hud-rooms" aria-label="Room & City Quick Teleport">
-          <button class="pixel-btn room-btn" data-room="patio" title="Garden Patio (1)">1. PATIO</button>
-          <button class="pixel-btn room-btn" data-room="living" title="Living Lounge (2)">2. LOUNGE</button>
-          <button class="pixel-btn room-btn" data-room="study" title="Study & Library (3)">3. LIBRARY</button>
-          <button class="pixel-btn room-btn" data-room="lab" title="AI & Robotics Lab (4)">4. AI LAB</button>
-          <button class="pixel-btn room-btn" data-room="arcade" title="Arcade Den (5)">5. ARCADE</button>
-          <button class="pixel-btn room-btn" data-room="city-plaza" title="City Fountain & NASA Plaza (6)">6. CITY</button>
-          <button class="pixel-btn room-btn" data-room="byte-cafe" title="Hoshiko Cafe & Rescue Rover (7)">7. CAFÉ</button>
-          <button class="pixel-btn room-btn" data-room="city-park" title="AgriVision Farm & Sports Park (8)">8. FARM</button>
-          <button class="pixel-btn room-btn" data-room="meadow" title="Munnar Tea Hills Gazebo (9)">9. MUNNAR</button>
-        </nav>
+        <div id="hud-menu-panel" class="hud-menu-panel">
+          <nav class="hud-rooms" aria-label="Room & City Quick Teleport">
+            <button class="pixel-btn room-btn" data-room="patio" title="Garden Patio (1)">1. PATIO</button>
+            <button class="pixel-btn room-btn" data-room="living" title="Living Lounge (2)">2. LOUNGE</button>
+            <button class="pixel-btn room-btn" data-room="study" title="Study & Library (3)">3. LIBRARY</button>
+            <button class="pixel-btn room-btn" data-room="lab" title="AI & Robotics Lab (4)">4. AI LAB</button>
+            <button class="pixel-btn room-btn" data-room="arcade" title="Arcade Den (5)">5. ARCADE</button>
+            <button class="pixel-btn room-btn" data-room="city-plaza" title="City Fountain & NASA Plaza (6)">6. CITY</button>
+            <button class="pixel-btn room-btn" data-room="byte-cafe" title="Hoshiko Cafe & Rescue Rover (7)">7. CAFÉ</button>
+            <button class="pixel-btn room-btn" data-room="city-park" title="AgriVision Farm & Sports Park (8)">8. FARM</button>
+            <button class="pixel-btn room-btn" data-room="meadow" title="Munnar Tea Hills Gazebo (9)">9. MUNNAR</button>
+          </nav>
 
-        <div class="hud-actions">
-          <button class="pixel-btn accent" id="btn-projects-modal" title="Browse All GitHub Repositories">
-            REPOS
-          </button>
-          <button class="pixel-btn" id="btn-guide-modal" title="Portfolio Tour & Room Map Guide">
-            GUIDE
-          </button>
-          <button class="pixel-btn accent" id="btn-map-modal" title="Open Full Interactive World Map (B)">
-            MAP
-          </button>
-          <button class="pixel-btn" id="btn-zoom-in" title="Zoom In">+</button>
-          <button class="pixel-btn" id="btn-zoom-out" title="Zoom Out">-</button>
-          <button class="pixel-btn" id="btn-env-toggle" title="Toggle Day / Sunset / Night (L)">
-            <span id="env-icon">☀</span> <span id="env-label">DAY</span>
-          </button>
-          <button class="pixel-btn" id="btn-camera-toggle" title="Toggle Isometric / First-Person (V)">
-            <span id="cam-label">ISO</span>
-          </button>
-          <button class="pixel-btn" id="btn-pixel-toggle" title="Cycle Retro Pixel Resolution (P)">
-            <span id="pixel-label">1X PX</span>
-          </button>
-          <button class="pixel-btn" id="btn-avatar-modal" title="Customize Avatar (C)">
-            AVATAR
-          </button>
-          <button class="pixel-btn" id="btn-github-modal" title="Switch GitHub Repo / User (G)">
-            GITHUB
-          </button>
-          <button class="pixel-btn accent" id="btn-contact-modal" title="Open Calling & Contact Station">
-            CALL/CONTACT
-          </button>
-          <button class="pixel-btn" id="btn-sound-toggle" title="Toggle 8-bit Audio (M)">
-            SFX ON
-          </button>
+          <div class="hud-actions">
+            <button class="pixel-btn accent" id="btn-projects-modal" title="Browse All GitHub Repositories">
+              REPOS
+            </button>
+            <button class="pixel-btn" id="btn-guide-modal" title="Portfolio Tour & Room Map Guide">
+              GUIDE
+            </button>
+            <button class="pixel-btn accent" id="btn-map-modal" title="Open Full Interactive World Map (B)">
+              MAP
+            </button>
+            <button class="pixel-btn accent" id="btn-drone-mode" title="Take RC Controller & Fly 3D Lab Drone (F)">
+              🛸 DRONE
+            </button>
+            <button class="pixel-btn" id="btn-touch-toggle" title="Toggle On-Screen Thumbstick Pad">
+              🕹 PAD
+            </button>
+            <button class="pixel-btn" id="btn-zoom-in" title="Zoom In">+</button>
+            <button class="pixel-btn" id="btn-zoom-out" title="Zoom Out">-</button>
+            <button class="pixel-btn" id="btn-env-toggle" title="Toggle Day / Sunset / Night (L)">
+              <span id="env-icon">☀</span> <span id="env-label">DAY</span>
+            </button>
+            <button class="pixel-btn" id="btn-camera-toggle" title="Toggle Isometric / First-Person (V)">
+              <span id="cam-label">ISO</span>
+            </button>
+            <button class="pixel-btn" id="btn-pixel-toggle" title="Cycle Retro Pixel Resolution (P)">
+              <span id="pixel-label">1X PX</span>
+            </button>
+            <button class="pixel-btn" id="btn-avatar-modal" title="Customize Avatar (C)">
+              AVATAR
+            </button>
+            <button class="pixel-btn" id="btn-github-modal" title="Switch GitHub Repo / User (G)">
+              GITHUB
+            </button>
+            <button class="pixel-btn accent" id="btn-contact-modal" title="Open Calling & Contact Station">
+              CALL/CONTACT
+            </button>
+            <button class="pixel-btn" id="btn-sound-toggle" title="Toggle 8-bit Audio (M)">
+              SFX ON
+            </button>
+          </div>
         </div>
       </header>
+
+      <!-- Drone Pilot Mode Telemetry Banner -->
+      <div id="drone-hud-banner" class="pixel-panel hidden" role="status">
+        <span>🛸 UAV PILOT MODE · ALT: <strong id="drone-alt">1.9m</strong> · WASD FLY · SPACE/SHIFT ALT · E SCAN</span>
+        <div class="detail-actions">
+          <button class="pixel-btn small" id="btn-drone-recall">RECALL LAB</button>
+          <button class="pixel-btn danger small" id="btn-drone-land">EXIT DRONE (F)</button>
+        </div>
+      </div>
 
       <!-- Click-to-Lock / Controls Helper Banner -->
       <div id="pointer-lock-banner" class="pixel-panel">
@@ -108,6 +130,9 @@
         <canvas id="minimap-canvas" width="176" height="156"></canvas>
         <div class="minimap-caption">WORLD MAP (CLICK / B)</div>
       </aside>
+
+      <!-- Virtual Hand/Touch Controls (Auto-shown on phones/tablets or via PAD button) -->
+      <div id="touch-controls" class="hidden"></div>
 
       <!-- Bottom Left Perf Telemetry -->
       <aside id="hud-bottom-left" class="pixel-panel">

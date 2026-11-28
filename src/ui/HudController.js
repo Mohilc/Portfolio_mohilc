@@ -16,6 +16,9 @@ export class HudController {
       onOpenGuide,
       onOpenContact,
       onOpenMap,
+      onToggleDrone,
+      onRecallDrone,
+      onToggleTouch,
       onZoom,
       avatarModal,
       githubModal,
@@ -29,6 +32,9 @@ export class HudController {
     this.onOpenGuide = onOpenGuide;
     this.onOpenContact = onOpenContact;
     this.onOpenMap = onOpenMap;
+    this.onToggleDrone = onToggleDrone;
+    this.onRecallDrone = onRecallDrone;
+    this.onToggleTouch = onToggleTouch;
     this.onZoom = onZoom;
     this.avatarModal = avatarModal;
     this.githubModal = githubModal;
@@ -38,9 +44,19 @@ export class HudController {
       roomBadge: document.getElementById('hud-room-badge'),
       title: document.getElementById('hud-portfolio-title'),
       githubStatus: document.getElementById('hud-github-status'),
+      menuPanel: document.getElementById('hud-menu-panel'),
+      mobileMenuBtn: document.getElementById('btn-mobile-menu'),
+      mobileDroneBtn: document.getElementById('btn-drone-mode-mobile'),
+      mobileMapBtn: document.getElementById('btn-map-modal-mobile'),
       projectsBtn: document.getElementById('btn-projects-modal'),
       guideBtn: document.getElementById('btn-guide-modal'),
       mapBtn: document.getElementById('btn-map-modal'),
+      droneBtn: document.getElementById('btn-drone-mode'),
+      touchBtn: document.getElementById('btn-touch-toggle'),
+      droneBanner: document.getElementById('drone-hud-banner'),
+      droneAlt: document.getElementById('drone-alt'),
+      droneRecallBtn: document.getElementById('btn-drone-recall'),
+      droneLandBtn: document.getElementById('btn-drone-land'),
       contactBtn: document.getElementById('btn-contact-modal'),
       zoomInBtn: document.getElementById('btn-zoom-in'),
       zoomOutBtn: document.getElementById('btn-zoom-out'),
@@ -75,14 +91,40 @@ export class HudController {
     document.querySelectorAll('.room-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         soundService.playRoomEnter();
+        this.els.menuPanel?.classList.remove('open');
         this.onTeleportRoom(btn.dataset.room);
       });
     });
 
-    this.els.projectsBtn.addEventListener('click', () => this.onOpenProjects());
-    this.els.guideBtn.addEventListener('click', () => this.onOpenGuide());
-    this.els.mapBtn.addEventListener('click', () => this.onOpenMap());
-    this.els.contactBtn.addEventListener('click', () => this.onOpenContact());
+    this.els.mobileMenuBtn?.addEventListener('click', () => {
+      this.els.menuPanel?.classList.toggle('open');
+    });
+    this.els.mobileDroneBtn?.addEventListener('click', () => this.onToggleDrone());
+    this.els.mobileMapBtn?.addEventListener('click', () => this.onOpenMap());
+
+    this.els.projectsBtn.addEventListener('click', () => {
+      this.els.menuPanel?.classList.remove('open');
+      this.onOpenProjects();
+    });
+    this.els.guideBtn.addEventListener('click', () => {
+      this.els.menuPanel?.classList.remove('open');
+      this.onOpenGuide();
+    });
+    this.els.mapBtn.addEventListener('click', () => {
+      this.els.menuPanel?.classList.remove('open');
+      this.onOpenMap();
+    });
+    this.els.droneBtn?.addEventListener('click', () => {
+      this.els.menuPanel?.classList.remove('open');
+      this.onToggleDrone();
+    });
+    this.els.touchBtn?.addEventListener('click', () => this.onToggleTouch());
+    this.els.droneRecallBtn?.addEventListener('click', () => this.onRecallDrone());
+    this.els.droneLandBtn?.addEventListener('click', () => this.onToggleDrone(false));
+    this.els.contactBtn.addEventListener('click', () => {
+      this.els.menuPanel?.classList.remove('open');
+      this.onOpenContact();
+    });
     this.els.zoomInBtn.addEventListener('click', () => this.onZoom(0.18));
     this.els.zoomOutBtn.addEventListener('click', () => this.onZoom(-0.18));
     this.els.avatarPhoto.addEventListener('click', () => this.onOpenGuide());
@@ -172,5 +214,16 @@ export class HudController {
     this.els.perfCalls.textContent = String(rendererInfo.calls);
     this.els.perfTex.textContent = String(rendererInfo.textures);
     this.els.perfPool.textContent = `${poolStats.active}/${poolStats.totalCreated}`;
+  }
+
+  setDroneStatus(active, altitude = 1.5) {
+    this.els.droneBanner?.classList.toggle('hidden', !active);
+    this.els.droneBtn?.classList.toggle('danger', active);
+    if (this.els.droneBtn) {
+      this.els.droneBtn.textContent = active ? 'LAND DRONE' : '🛸 DRONE';
+    }
+    if (this.els.droneAlt) {
+      this.els.droneAlt.textContent = `${altitude.toFixed(1)}m`;
+    }
   }
 }

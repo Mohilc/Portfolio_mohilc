@@ -45,6 +45,7 @@ export class InteractiveDrawer {
     store,
     onEmitBurst,
     onTeleportRoom,
+    onToggleDrone,
     avatarModal,
     githubModal,
   }) {
@@ -55,6 +56,7 @@ export class InteractiveDrawer {
     this.store = store;
     this.onEmitBurst = onEmitBurst;
     this.onTeleportRoom = onTeleportRoom;
+    this.onToggleDrone = onToggleDrone;
     this.avatarModal = avatarModal;
     this.githubModal = githubModal;
 
@@ -79,6 +81,10 @@ export class InteractiveDrawer {
     }
     if (trigger.kind === 'github_connect') {
       this.githubModal.open();
+      return;
+    }
+    if (trigger.kind === 'fly_drone') {
+      if (this.onToggleDrone) this.onToggleDrone(true);
       return;
     }
 
@@ -464,7 +470,10 @@ export class InteractiveDrawer {
     this.bodyEl.innerHTML = `
       <div class="lab-split">
         <div class="lab-repos">
-          <h3>AI, COMPUTER VISION & UAV REPOS</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <h3>AI, COMPUTER VISION & UAV REPOS</h3>
+            <button class="pixel-btn accent small" id="btn-launch-3d-drone">🛸 FLY 3D LAB DRONE</button>
+          </div>
           <div class="chip-grid">
             ${aiRepos
               .map(
@@ -484,6 +493,14 @@ export class InteractiveDrawer {
         <div id="drone-game-host"></div>
       </div>
     `;
+
+    const launchDroneBtn = this.bodyEl.querySelector('#btn-launch-3d-drone');
+    if (launchDroneBtn) {
+      launchDroneBtn.addEventListener('click', () => {
+        this.close();
+        if (this.onToggleDrone) this.onToggleDrone(true);
+      });
+    }
 
     const gameHost = this.bodyEl.querySelector('#drone-game-host');
     this.cleanupGame = mountDroneCrackScanner(gameHost, this.store);

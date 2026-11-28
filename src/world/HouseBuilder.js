@@ -235,6 +235,14 @@ export class HouseBuilder {
       const prop = this.makeAtlasBox(0.42, 0.04, 0.14, TILES.LANTERN_GLOW, rx, 0.12, rz, this.droneRotorGroup);
       this.dronePropellers.push(prop);
     }
+    const ringGeo = new THREE.RingGeometry(0.55, 0.85, 16);
+    ringGeo.rotateX(-Math.PI / 2);
+    this.droneGroundRing = new THREE.Mesh(
+      ringGeo,
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
+    );
+    this.droneGroundRing.visible = false;
+    this.root.add(this.droneGroundRing);
 
     // === 3. LIVING LOUNGE (SW) ===
     // Cozy Pixel Sofa at (-5.4, 5.0) facing West
@@ -475,14 +483,6 @@ export class HouseBuilder {
   }
 
   updateAnimations(elapsed, avatarPos = null, dt = 0.016) {
-    if (this.droneRotorGroup) {
-      this.droneRotorGroup.position.y = 1.48 + Math.sin(elapsed * 3.2) * 0.14;
-      this.droneRotorGroup.rotation.y = elapsed * 0.7;
-      for (const prop of this.dronePropellers) {
-        prop.rotation.y += dt * 22;
-      }
-    }
-
     if (this.pondWaterMesh) {
       this.pondWaterMesh.position.y = 0.09 + Math.sin(elapsed * 2.1) * 0.015;
     }

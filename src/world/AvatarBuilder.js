@@ -173,7 +173,30 @@ export class AvatarBuilder {
       torsoGroup.add(pack, thrL, thrR);
     }
 
-    this.modelGroup.add(leftLegPivot, rightLegPivot, torsoGroup, leftArmPivot, rightArmPivot, headGroup);
+    // Handheld 3D RC Drone Controller (shown when piloting the Lab UAV Drone)
+    const rcGroup = new THREE.Group();
+    const rcBody = makePixelPart(0.38, 0.09, 0.24, '#1e293b');
+    const rcScreen = makePixelPart(0.18, 0.03, 0.12, '#38bdf8');
+    rcScreen.material.emissive = new THREE.Color(0x0ea5e9);
+    rcScreen.material.emissiveIntensity = 0.7;
+    rcScreen.position.set(0, 0.055, 0);
+    const stickL = makePixelPart(0.04, 0.07, 0.04, '#facc15');
+    stickL.position.set(-0.12, 0.06, 0.02);
+    const stickR = makePixelPart(0.04, 0.07, 0.04, '#facc15');
+    stickR.position.set(0.12, 0.06, 0.02);
+    const antenna = makePixelPart(0.03, 0.28, 0.03, '#94a3b8');
+    antenna.position.set(0, 0.16, -0.1);
+    const antTip = makePixelPart(0.05, 0.05, 0.05, '#ef4444');
+    antTip.material.emissive = new THREE.Color(0xef4444);
+    antTip.material.emissiveIntensity = 0.9;
+    antTip.position.set(0, 0.31, -0.1);
+    rcGroup.add(rcBody, rcScreen, stickL, stickR, antenna, antTip);
+    rcGroup.position.set(0, 0.94, 0.42);
+    rcGroup.rotation.x = 0.25;
+    rcGroup.visible = false;
+    this.rcControllerGroup = rcGroup;
+
+    this.modelGroup.add(leftLegPivot, rightLegPivot, torsoGroup, leftArmPivot, rightArmPivot, headGroup, rcGroup);
     this.parts = { leftLegPivot, rightLegPivot, torsoGroup, leftArmPivot, rightArmPivot, headGroup };
   }
 
@@ -183,8 +206,12 @@ export class AvatarBuilder {
     this.contactShadow.visible = visible;
   }
 
-  updateAnimation(dt, isMoving, targetAngle, physicsState = null) {
+  updateAnimation(dt, isMoving, targetAngle, physicsState = null, isPilotingDrone = false) {
     this.isMoving = isMoving;
+
+    if (this.rcControllerGroup) {
+      this.rcControllerGroup.visible = Boolean(isPilotingDrone);
+    }
 
     // Smooth yaw interpolation
     if (targetAngle !== null && targetAngle !== undefined) {
@@ -194,6 +221,22 @@ export class AvatarBuilder {
       this.facingAngle += diff * Math.min(1, dt * 12);
     }
     this.modelGroup.rotation.y = this.facingAngle;
+
+    if (isPilotingDrone && this.parts.leftArmPivot) {
+      this.parts.leftArmPivot.rotation.x = -0.85;
+      this.parts.leftArmPivot.rotation.z = 0.25;
+      this.parts.rightArmPivot.rotation.x = -0.85;
+      this.parts.rightArmPivot.rotation.z = -0.25;
+      this.parts.leftLegPivot.rotation.x *= 0.85;
+      this.parts.rightLegPivot.rotation.x *= 0.85;
+      this.parts.torsoGroup.rotation.x = 0.05;
+      return;
+    }
+
+    if (this.parts.leftArmPivot) {
+      this.parts.leftArmPivot.rotation.z = 0;
+      this.parts.rightArmPivot.rotation.z = 0;
+    }
 
     const grounded = physicsState ? physicsState.grounded : true;
     const heightY = physicsState ? physicsState.y : 0;

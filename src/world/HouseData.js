@@ -239,6 +239,17 @@ export const INTERACTIVE_TRIGGERS = [
     markerPos: [10.8, 2.9, -4.8],
   },
   {
+    id: 'drone-controller',
+    roomId: 'lab',
+    title: 'FLY LAB UAV DRONE',
+    prompt: 'Take RC controller & fly the 3D drone anywhere!',
+    kind: 'fly_drone',
+    x: 6.0,
+    z: -2.6,
+    radius: 2.1,
+    markerPos: [6.0, 2.5, -4.2],
+  },
+  {
     id: 'arcade-cabinet',
     roomId: 'arcade',
     title: 'RETRO ARCADE & USELESS LAB',
