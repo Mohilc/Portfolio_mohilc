@@ -48,35 +48,43 @@ export class WorldPopulator {
 
     this.activeBooks = [];
 
-    // Grounded Porch Welcome Signboard on post (right of front door)
+    // Grounded Porch Welcome Signboard on post (high-DPI front + back planes so letters are razor sharp)
     this.signCanvas = document.createElement('canvas');
-    this.signCanvas.width = 256;
-    this.signCanvas.height = 64;
+    this.signCanvas.width = 512;
+    this.signCanvas.height = 144;
     this.signTex = new THREE.CanvasTexture(this.signCanvas);
-    this.signTex.magFilter = THREE.NearestFilter;
-    this.signTex.minFilter = THREE.NearestFilter;
+    this.signTex.magFilter = THREE.LinearFilter;
+    this.signTex.minFilter = THREE.LinearFilter;
     this.signTex.generateMipmaps = false;
     this.signTex.colorSpace = THREE.SRGBColorSpace;
 
-    const signMat = new THREE.MeshBasicMaterial({ map: this.signTex });
-    this.signMesh = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.8, 0.16), signMat);
-    this.signMesh.position.set(2.9, 1.75, 10.65);
-    this.signMesh.castShadow = true;
+    const signHousingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, flatShading: true });
+    const signFaceMat = new THREE.MeshBasicMaterial({ map: this.signTex });
+    this.signMesh = new THREE.Group();
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.92, 0.16), signHousingMat);
+    housing.castShadow = true;
+    const faceFront = new THREE.Mesh(new THREE.PlaneGeometry(3.08, 0.82), signFaceMat);
+    faceFront.position.z = 0.09;
+    const faceBack = new THREE.Mesh(new THREE.PlaneGeometry(3.08, 0.82), signFaceMat);
+    faceBack.position.z = -0.09;
+    faceBack.rotation.y = Math.PI;
+    this.signMesh.add(housing, faceFront, faceBack);
+    this.signMesh.position.set(2.9, 1.85, 10.72);
     const signPost = new THREE.Mesh(
-      new THREE.BoxGeometry(0.24, 1.5, 0.24),
+      new THREE.BoxGeometry(0.24, 1.55, 0.24),
       new THREE.MeshLambertMaterial({ color: 0x5e3a24 })
     );
-    signPost.position.set(2.9, 0.75, 10.65);
+    signPost.position.set(2.9, 0.77, 10.72);
     signPost.castShadow = true;
     this.house.root.add(this.signMesh, signPost);
 
     // 3D Framed Profile Photo Texture (Porch Welcome Portrait + Lounge Interior Wall + City Plaza)
     this.photoCanvas = document.createElement('canvas');
-    this.photoCanvas.width = 160;
-    this.photoCanvas.height = 192;
+    this.photoCanvas.width = 256;
+    this.photoCanvas.height = 304;
     this.photoTex = new THREE.CanvasTexture(this.photoCanvas);
-    this.photoTex.magFilter = THREE.NearestFilter;
-    this.photoTex.minFilter = THREE.NearestFilter;
+    this.photoTex.magFilter = THREE.LinearFilter;
+    this.photoTex.minFilter = THREE.LinearFilter;
     this.photoTex.generateMipmaps = false;
     this.photoTex.colorSpace = THREE.SRGBColorSpace;
     this.lastAvatarUrl = '';
@@ -157,28 +165,28 @@ export class WorldPopulator {
   drawPhotoFrameBackdrop(displayName) {
     const ctx = this.photoCanvas.getContext('2d');
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, 160, 192);
+    ctx.fillRect(0, 0, 256, 304);
     ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(4, 4, 152, 184);
+    ctx.lineWidth = 8;
+    ctx.strokeRect(5, 5, 246, 294);
 
     // Fallback pixel avatar portrait until image finishes loading
     ctx.fillStyle = '#1e293b';
-    ctx.fillRect(14, 14, 132, 132);
+    ctx.fillRect(20, 20, 216, 216);
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(46, 98, 68, 48);
+    ctx.fillRect(72, 154, 112, 82);
     ctx.fillStyle = '#f1c27d';
-    ctx.fillRect(54, 46, 52, 52);
+    ctx.fillRect(86, 72, 84, 84);
     ctx.fillStyle = '#1f2430';
-    ctx.fillRect(50, 36, 60, 18);
+    ctx.fillRect(80, 56, 96, 28);
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(66, 66, 8, 10);
-    ctx.fillRect(86, 66, 8, 10);
+    ctx.fillRect(104, 106, 12, 16);
+    ctx.fillRect(140, 106, 12, 16);
 
     ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 14px monospace';
+    ctx.font = 'bold 24px "JetBrains Mono", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`@${String(displayName || 'MOHILC').slice(0, 12).toUpperCase()}`, 80, 173);
+    ctx.fillText(`@${String(displayName || 'MOHILC').slice(0, 14).toUpperCase()}`, 128, 274);
     ctx.textAlign = 'left';
     this.photoTex.needsUpdate = true;
   }
@@ -188,7 +196,7 @@ export class WorldPopulator {
     if (!avatarUrl || avatarUrl === this.lastAvatarUrl) {
       if (this.cachedImg) {
         const ctx = this.photoCanvas.getContext('2d');
-        ctx.drawImage(this.cachedImg, 14, 14, 132, 132);
+        ctx.drawImage(this.cachedImg, 20, 20, 216, 216);
         this.photoTex.needsUpdate = true;
       }
       return;
@@ -203,8 +211,8 @@ export class WorldPopulator {
     img.onload = () => {
       this.cachedImg = img;
       const ctx = this.photoCanvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(img, 14, 14, 132, 132);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(img, 20, 20, 216, 216);
       this.photoTex.needsUpdate = true;
     };
     img.onerror = () => {
@@ -224,23 +232,25 @@ export class WorldPopulator {
     const topLang = langStats[0]?.language || 'AI / WEB';
     const categories = categorizeRepos(repos);
 
-    ctx.fillStyle = '#181c2b';
-    ctx.fillRect(0, 0, 256, 64);
+    ctx.fillStyle = '#0b1120';
+    ctx.fillRect(0, 0, 512, 144);
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(2, 2, 252, 60);
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, 504, 136);
 
     ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillText(`@${(profile?.login || username).toUpperCase()}`, 14, 25);
+    ctx.font = 'bold 34px "JetBrains Mono", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`@${(profile?.login || username).toUpperCase()} · 3D PORTFOLIO`, 256, 56);
 
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = 'bold 12px monospace';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 22px "JetBrains Mono", system-ui, sans-serif';
     ctx.fillText(
-      `${profile?.public_repos ?? repos.length} REPOS · ${topLang.toUpperCase()} · ${categories.hackathons.length} HACK`,
-      14,
-      48
+      `${profile?.public_repos ?? repos.length} REPOS · ${topLang.toUpperCase()} · ${categories.hackathons.length} HACKATHONS`,
+      256,
+      106
     );
+    ctx.textAlign = 'left';
 
     this.signTex.needsUpdate = true;
   }
@@ -250,7 +260,9 @@ export class WorldPopulator {
     this.bookGeo.dispose();
     this.signTex.dispose();
     this.photoTex.dispose();
-    this.signMesh.geometry.dispose();
-    this.signMesh.material.dispose();
+    this.signMesh.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) obj.material.dispose();
+    });
   }
 }

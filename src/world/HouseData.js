@@ -14,6 +14,27 @@ export const WORLD_BOUNDS = {
   maxZ: 66,
 };
 
+// Strict outdoor boundary enclosing the entire 4-room house and front porch steps.
+// Vehicles (cycle, motorbike, taxi) are blocked from entering this zone.
+export const HOUSE_NO_VEHICLE_ZONE = {
+  id: 'no-vehicle-house',
+  x: 0,
+  z: 0.3,
+  w: 26.2,
+  d: 22.4,
+};
+
+export function isInsideHouseNoVehicleZone(x, z, padding = 0) {
+  const halfW = HOUSE_NO_VEHICLE_ZONE.w / 2 + padding;
+  const halfD = HOUSE_NO_VEHICLE_ZONE.d / 2 + padding;
+  return (
+    x >= HOUSE_NO_VEHICLE_ZONE.x - halfW &&
+    x <= HOUSE_NO_VEHICLE_ZONE.x + halfW &&
+    z >= HOUSE_NO_VEHICLE_ZONE.z - halfD &&
+    z <= HOUSE_NO_VEHICLE_ZONE.z + halfD
+  );
+}
+
 export const ROOMS = [
   {
     id: 'patio',
@@ -127,23 +148,25 @@ export const FURNITURE_COLLIDERS = [
   // Arcade Den
   { id: 'col-arcade', x: 10.1, z: 4.6, w: 1.5, d: 1.8 },
   { id: 'col-trophies', x: 6.0, z: 9.1, w: 3.6, d: 0.9 },
-  // Patio
-  { id: 'col-sundial', x: -4.5, z: 13.0, w: 1.3, d: 1.3 },
-  { id: 'col-mailbox', x: 4.2, z: 13.5, w: 0.9, d: 0.9 },
+  // Patio & Outdoor Hubs (Decongested!)
+  { id: 'col-sundial', x: -5.2, z: 13.0, w: 1.3, d: 1.3 },
+  { id: 'col-mailbox', x: 4.8, z: 13.0, w: 0.9, d: 0.9 },
   { id: 'col-porch-photo', x: -2.9, z: 10.65, w: 1.6, d: 0.5 },
   { id: 'col-porch-sign', x: 2.9, z: 10.65, w: 2.8, d: 0.5 },
   { id: 'col-plaza-photo', x: -4.6, z: 34.0, w: 1.6, d: 0.5 },
-  { id: 'col-calling-station', x: 9.8, z: 15.6, w: 1.8, d: 1.8 },
+  { id: 'col-calling-station', x: 13.2, z: 15.2, w: 1.8, d: 1.8 },
   { id: 'col-github-spot', x: -9.5, z: 34.0, w: 2.4, d: 2.0 },
   { id: 'col-linkedin-spot', x: 9.5, z: 34.0, w: 2.4, d: 2.0 },
-  { id: 'col-tree-sw', x: -14.8, z: 14.2, w: 1.4, d: 1.4 },
-  { id: 'col-tree-se', x: 14.8, z: 14.2, w: 1.4, d: 1.4 },
+  { id: 'col-world-kiosk', x: -21.0, z: 18.0, w: 1.8, d: 0.9 },
+  { id: 'col-showcase-stage', x: 0.0, z: 48.8, w: 3.8, d: 1.4 },
+  { id: 'col-tree-sw', x: -15.5, z: 11.8, w: 1.4, d: 1.4 },
+  { id: 'col-tree-se', x: 15.5, z: 11.8, w: 1.4, d: 1.4 },
 
   // Homestead Picket Fences
   { id: 'fence-s-left', x: -10.75, z: 18.0, w: 14.5, d: 0.5 },
   { id: 'fence-s-right', x: 10.75, z: 18.0, w: 14.5, d: 0.5 },
   { id: 'fence-w-north', x: -18.0, z: -6.0, w: 0.5, d: 16.0 },
-  { id: 'fence-w-south', x: -18.0, z: 13.0, w: 0.5, d: 10.0 },
+  { id: 'fence-w-south', x: -18.0, z: 11.5, w: 0.5, d: 7.0 },
   { id: 'fence-e-north', x: 18.0, z: -6.0, w: 0.5, d: 16.0 },
   { id: 'fence-e-south', x: 18.0, z: 13.0, w: 0.5, d: 10.0 },
 
@@ -277,10 +300,10 @@ export const INTERACTIVE_TRIGGERS = [
     title: 'GARDEN SUNDIAL',
     prompt: 'Toggle Day / Sunset / Night & Retro Pixel Scale',
     kind: 'environment_panel',
-    x: -4.5,
+    x: -5.2,
     z: 14.3,
-    radius: 2.4,
-    markerPos: [-4.5, 2.4, 13.0],
+    radius: 2.2,
+    markerPos: [-5.2, 2.4, 13.0],
   },
   {
     id: 'mailbox',
@@ -288,10 +311,10 @@ export const INTERACTIVE_TRIGGERS = [
     title: 'GITHUB & HOUSE-PRICE SIGN',
     prompt: 'Switch GitHub user or inspect House-Price ML',
     kind: 'github_connect',
-    x: 4.2,
-    z: 14.6,
+    x: 4.8,
+    z: 14.3,
     radius: 2.2,
-    markerPos: [4.2, 2.3, 13.5],
+    markerPos: [4.8, 2.3, 13.0],
   },
   {
     id: 'calling-station',
@@ -299,10 +322,10 @@ export const INTERACTIVE_TRIGGERS = [
     title: 'CALLING & CONTACT STATION',
     prompt: 'Ring Phone, Email & Direct Contact Hub',
     kind: 'calling_station',
-    x: 9.8,
-    z: 13.6,
-    radius: 2.5,
-    markerPos: [9.8, 3.6, 15.6],
+    x: 11.5,
+    z: 15.2,
+    radius: 2.4,
+    markerPos: [13.2, 3.8, 15.2],
   },
   {
     id: 'github-spot',
@@ -407,35 +430,57 @@ export const INTERACTIVE_TRIGGERS = [
   {
     id: 'parked-cycle',
     roomId: 'patio',
-    title: 'PIXEL BICYCLE (CYCLE)',
-    prompt: 'Mount & ride the green bicycle across the city',
+    title: 'CYCLE DOCK (BICYCLE)',
+    prompt: 'Mount & ride the green bicycle outside across the city',
     kind: 'ride_cycle',
-    x: -4.2,
-    z: 16.2,
-    radius: 2.0,
-    markerPos: [-4.2, 2.0, 16.2],
+    x: -14.2,
+    z: 15.8,
+    radius: 2.2,
+    markerPos: [-14.2, 2.3, 15.8],
   },
   {
     id: 'parked-moto',
-    roomId: 'patio',
-    title: 'TURBO MOTORBIKE',
-    prompt: 'Ride the fast street motorbike across the world',
+    roomId: 'byte-cafe',
+    title: 'MOTO BAY (MOTORBIKE)',
+    prompt: 'Ride the fast street motorbike across all outdoor roads',
     kind: 'ride_moto',
-    x: -7.2,
-    z: 16.2,
-    radius: 2.0,
-    markerPos: [-7.2, 2.0, 16.2],
+    x: 20.6,
+    z: 15.8,
+    radius: 2.2,
+    markerPos: [20.6, 2.3, 15.8],
   },
   {
     id: 'taxi-stand',
     roomId: 'avenue',
-    title: 'CITY TAXI STAND',
-    prompt: 'Call a Taxi cab to visit any place in the world!',
+    title: 'CITY TAXI SHELTER',
+    prompt: 'Call a Yellow Taxi cab to visit any outdoor place!',
     kind: 'call_taxi',
-    x: 4.2,
-    z: 19.2,
-    radius: 2.4,
-    markerPos: [4.2, 2.6, 20.6],
+    x: 6.5,
+    z: 19.3,
+    radius: 2.3,
+    markerPos: [6.5, 3.2, 19.3],
+  },
+  {
+    id: 'world-kiosk',
+    roomId: 'avenue',
+    title: 'PASSPORT & GUIDE KIOSK',
+    prompt: 'View Visitor Passport, Controls & Landmark Checklist',
+    kind: 'world_passport',
+    x: -21.0,
+    z: 19.3,
+    radius: 2.3,
+    markerPos: [-21.0, 2.9, 18.0],
+  },
+  {
+    id: 'showcase-plaza',
+    roomId: 'city-plaza',
+    title: 'MOHIL C RESUME & SKILLS',
+    prompt: 'Inspect AI/Full-Stack Skills, Case Studies & Resume Brief',
+    kind: 'resume_showcase',
+    x: 0.0,
+    z: 46.8,
+    radius: 2.6,
+    markerPos: [0.0, 3.3, 48.8],
   },
 ];
 

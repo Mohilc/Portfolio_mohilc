@@ -66,14 +66,16 @@ export const TOUR_STEPS = [
  * guiding visitors across every room, social spot, and repository landmark.
  */
 export class TourGuide {
-  constructor(scene, store, { pillEl, onTeleportPoint, onEmitBurst }) {
+  constructor(scene, store, { pillEl, onTeleportPoint, onCallTaxi, onEmitBurst }) {
     this.scene = scene;
     this.store = store;
     this.pillEl = pillEl;
     this.onTeleportPoint = onTeleportPoint;
+    this.onCallTaxi = onCallTaxi;
     this.onEmitBurst = onEmitBurst;
 
     this.customWaypoint = null;
+    this.lastDistText = '';
     this.beaconGroup = new THREE.Group();
     this.beaconGroup.name = 'GuidedWaypointBeacon';
     this.buildBeaconMesh();
@@ -166,11 +168,16 @@ export class TourGuide {
           <span class="pixel-badge small">WAYPOINT</span>
           <strong>${this.customWaypoint.title}</strong>
         </div>
+        <div class="tour-dist" id="tour-dist-tag">${this.lastDistText || 'FOLLOW YELLOW BEAM'}</div>
         <div class="tour-actions">
-          <button class="pixel-btn accent small" id="tour-go-btn">TELEPORT</button>
-          <button class="pixel-btn small" id="tour-clear-btn">CLEAR</button>
+          <button class="pixel-btn accent small" id="tour-taxi-btn">🚖 TAXI</button>
+          <button class="pixel-btn small" id="tour-go-btn">⚡ GO</button>
+          <button class="pixel-btn small" id="tour-clear-btn">✕</button>
         </div>
       `;
+      this.pillEl.querySelector('#tour-taxi-btn').addEventListener('click', () => {
+        if (this.onCallTaxi) this.onCallTaxi(this.customWaypoint);
+      });
       this.pillEl.querySelector('#tour-go-btn').addEventListener('click', () => {
         if (this.onTeleportPoint) this.onTeleportPoint(this.customWaypoint.x, this.customWaypoint.z);
       });
@@ -184,6 +191,7 @@ export class TourGuide {
           <span class="pixel-badge small">★ ${total}/${total}</span>
           <strong>ALL PORTFOLIO STEPS COMPLETE!</strong>
         </div>
+        <p class="tour-desc">You visited every tour station! Keep exploring by Cycle, Motorbike, Drone or Taxi.</p>
         <div class="tour-actions">
           <button class="pixel-btn small" id="tour-reset-btn">↻ RESTART TOUR</button>
         </div>
@@ -204,12 +212,20 @@ export class TourGuide {
         <span class="pixel-badge small">STEP ${idx + 1}/${total}</span>
         <strong>${step.title}</strong>
       </div>
+      <div class="tour-dist" id="tour-dist-tag">${this.lastDistText || 'FOLLOW YELLOW SKY BEAM'}</div>
       <p class="tour-desc">${step.desc}</p>
       <div class="tour-actions">
-        <button class="pixel-btn accent small" id="tour-go-btn">GO TO STEP ➔</button>
-        <button class="pixel-btn small" id="tour-skip-btn">DONE ✓</button>
+        <button class="pixel-btn accent small" id="tour-taxi-btn">🚖 TAXI</button>
+        <button class="pixel-btn small" id="tour-go-btn">⚡ JUMP HERE</button>
+        <button class="pixel-btn small" id="tour-skip-btn">✓ DONE</button>
       </div>
     `;
+
+    this.pillEl.querySelector('#tour-taxi-btn').addEventListener('click', () => {
+      if (trigger && this.onCallTaxi) {
+        this.onCallTaxi({ x: trigger.x, z: trigger.z, title: step.title });
+      }
+    });
 
     this.pillEl.querySelector('#tour-go-btn').addEventListener('click', () => {
       if (trigger && this.onTeleportPoint) {
@@ -241,6 +257,21 @@ export class TourGuide {
     if (this.beaconRing) {
       const s = 0.85 + Math.sin(elapsed * 4) * 0.25;
       this.beaconRing.scale.setScalar(s);
+    }
+
+    if (playerPos) {
+      const dx = wp.x - playerPos.x;
+      const dz = wp.z - playerPos.z;
+      const d = Math.round(Math.hypot(dx, dz));
+      const ns = dz < -3 ? 'N' : dz > 3 ? 'S' : '';
+      const ew = dx > 3 ? 'E' : dx < -3 ? 'W' : '';
+      const dir = `${ns}${ew}` || 'HERE';
+      const nextDist = d < 3 ? '📍 RIGHT IN FRONT OF YOU · PRESS [E]' : `📍 ${d}m ${dir} · WALK OR TAKE TAXI`;
+      if (nextDist !== this.lastDistText) {
+        this.lastDistText = nextDist;
+        const tag = this.pillEl?.querySelector('#tour-dist-tag');
+        if (tag) tag.textContent = nextDist;
+      }
     }
 
     // Auto-clear custom waypoint when player walks right up to it

@@ -197,6 +197,12 @@ export class InteractiveDrawer {
       case 'call_taxi':
         this.renderTaxiDispatch();
         break;
+      case 'world_passport':
+        this.renderPassportGuide(state);
+        break;
+      case 'resume_showcase':
+        this.renderResumeShowcase(gh);
+        break;
       default:
         this.bodyEl.innerHTML = `<p>Interactive trigger: ${escapeHtml(this.activeTrigger.title)}</p>`;
     }
@@ -914,53 +920,75 @@ export class InteractiveDrawer {
         </div>
         <div class="detail-actions">
           <a class="pixel-btn accent small" href="${escapeHtml(linkedin)}" target="_blank" rel="noopener noreferrer">CONNECT ON LINKEDIN ↗</a>
+          <button class="pixel-btn small" id="li-open-resume">⭐ SKILLS & RESUME BRIEF</button>
           <button class="pixel-btn small" id="li-open-call">📞 OPEN CALLING STATION</button>
         </div>
       </div>
     `;
 
+    this.bodyEl.querySelector('#li-open-resume').addEventListener('click', () => {
+      this.renderResumeShowcase(this.store.getState().github);
+    });
     this.bodyEl.querySelector('#li-open-call').addEventListener('click', () => {
       this.renderCallingStation(this.store.getState().github);
     });
   }
 
   renderTaxiDispatch() {
-    const spots = INTERACTIVE_TRIGGERS.filter(
-      (t) => !['parked-cycle', 'parked-moto', 'taxi-stand'].includes(t.id)
+    const indoorRooms = new Set(['living', 'study', 'lab', 'arcade']);
+    const outdoorSpots = INTERACTIVE_TRIGGERS.filter(
+      (t) =>
+        !['parked-cycle', 'parked-moto', 'taxi-stand'].includes(t.id) &&
+        !indoorRooms.has(t.roomId)
     );
-    const districtRooms = ROOMS.filter((r) => !['avenue', 'downtown-skyline'].includes(r.id));
+    const outdoorDistricts = ROOMS.filter(
+      (r) => !indoorRooms.has(r.id) && !['avenue', 'downtown-skyline'].includes(r.id)
+    );
+    const indoorRoomList = ROOMS.filter((r) => indoorRooms.has(r.id));
 
     this.bodyEl.innerHTML = `
       <div class="bio-panel">
-        <div class="info-banner" style="padding:10px;background:#0f172a;border:2px solid var(--gold);">
-          <strong>🚖 CITY TAXI & EXPRESS RIDE DISPATCH</strong>
-          <p class="hint-text" style="margin-top:4px;">
-            Tired of walking? Summon a Yellow Cab to chauffeur you straight to any spot, drive the cab yourself, or hop on a Cycle / Motorbike!
+        <div class="info-banner" style="padding:12px;background:#0f172a;border:2px solid var(--gold);">
+          <strong>🚖 CITY TAXI & EXPRESS OUTDOOR RIDE</strong>
+          <p class="hint-text" style="margin-top:5px;">
+            Vehicles run <strong>outdoors only</strong> so the house rooms stay cozy! Pick any city landmark for chauffeur drop-off, or hop on the Cycle (West Gate) or Motorbike (East Café Bay).
           </p>
         </div>
 
         <div class="detail-actions">
           <button class="pixel-btn accent small" id="taxi-drive-self">🚖 DRIVE TAXI MYSELF</button>
-          <button class="pixel-btn small" id="taxi-ride-cycle">🚲 RIDE BICYCLE</button>
-          <button class="pixel-btn small" id="taxi-ride-moto">🏍 RIDE MOTORBIKE</button>
+          <button class="pixel-btn small" id="taxi-ride-cycle">🚲 CYCLE (WEST GATE)</button>
+          <button class="pixel-btn small" id="taxi-ride-moto">🏍 MOTORBIKE (EAST BAY)</button>
         </div>
 
         <div>
-          <div class="map-dir-title">QUICK DISTRICT & ROOM STOPS</div>
+          <div class="map-dir-title">OUTDOOR DISTRICTS (DIRECT CHAUFFEUR)</div>
           <div class="chip-row">
-            ${districtRooms
+            ${outdoorDistricts
               .map(
                 (r) =>
-                  `<button class="pixel-btn small" data-taxi-dest="${r.spawn.x},${r.spawn.z}" data-taxi-title="${escapeHtml(r.name)}">🚖 ${escapeHtml(r.name)}</button>`
+                  `<button class="pixel-btn accent small" data-taxi-dest="${r.spawn.x},${r.spawn.z}" data-taxi-title="${escapeHtml(r.name)}">🚖 ${escapeHtml(r.name)}</button>`
               )
               .join('')}
           </div>
         </div>
 
         <div>
-          <div class="map-dir-title">ALL WORLD LANDMARKS (${spots.length})</div>
+          <div class="map-dir-title">HOUSE ROOMS (DROPS OFF AT FRONT GATE)</div>
+          <div class="chip-row">
+            ${indoorRoomList
+              .map(
+                (r) =>
+                  `<button class="pixel-btn small" data-taxi-dest="${r.spawn.x},${r.spawn.z}" data-taxi-title="${escapeHtml(r.name)}">🚪 ${escapeHtml(r.name)}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div>
+          <div class="map-dir-title">ALL OUTDOOR LANDMARKS (${outdoorSpots.length})</div>
           <div class="chip-grid">
-            ${spots
+            ${outdoorSpots
               .map(
                 (s) => `
               <button class="repo-card" data-taxi-dest="${s.x},${s.z}" data-taxi-title="${escapeHtml(s.title)}">
@@ -998,6 +1026,135 @@ export class InteractiveDrawer {
         this.close();
         this.onTaxiDispatch?.({ x, z, title });
       });
+    });
+  }
+
+  renderPassportGuide(state) {
+    const visited = new Set(state.world.visitedStations || []);
+    const total = INTERACTIVE_TRIGGERS.length;
+    const count = visited.size;
+
+    this.bodyEl.innerHTML = `
+      <div class="bio-panel">
+        <div class="info-banner" style="padding:12px;background:#0f172a;border:2px solid var(--accent);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong>📖 PORTFOLIO VISITOR PASSPORT · ${count}/${total} DISCOVERED</strong>
+            <p class="hint-text" style="margin-top:4px;">Walk close to glowing crystals & press <strong>[E]</strong> to stamp each landmark in your passport.</p>
+          </div>
+          <span class="pixel-badge">${Math.round((count / total) * 100)}% COMPLETE</span>
+        </div>
+
+        <div class="info-banner" style="padding:10px;background:#111729;border:2px solid #334155;">
+          <strong>🧭 HOW TO EXPLORE IN 10 SECONDS</strong>
+          <p class="hint-text" style="margin-top:4px;">
+            <strong>Move:</strong> WASD / Arrow Keys · <strong>Open Object:</strong> Walk near crystal & press E ·
+            <strong>Travel Faster:</strong> Press T for Taxi, or ride Cycle/Motorbike outside! · <strong>Full Atlas:</strong> Press B.
+          </p>
+        </div>
+
+        <div class="chip-grid">
+          ${INTERACTIVE_TRIGGERS.map((t) => {
+            const done = visited.has(t.id);
+            return `
+              <div class="repo-card ${done ? 'selected' : ''}">
+                <div class="repo-card-top">
+                  <strong>${done ? '✅' : '⬜'} ${escapeHtml(t.title)}</strong>
+                  <span class="pixel-badge small">${escapeHtml(t.roomId.toUpperCase())}</span>
+                </div>
+                <p>${escapeHtml(t.prompt)}</p>
+                <div class="detail-actions" style="margin-top:8px;">
+                  <button class="pixel-btn accent small" data-pass-taxi="${t.x},${t.z}" data-pass-title="${escapeHtml(t.title)}">🚖 TAXI HERE</button>
+                  <button class="pixel-btn small" data-pass-open="${escapeHtml(t.id)}">OPEN ➔</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+
+    this.bodyEl.querySelectorAll('[data-pass-taxi]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [x, z] = btn.dataset.passTaxi.split(',').map(Number);
+        const title = btn.dataset.passTitle;
+        this.close();
+        this.onTaxiDispatch?.({ x, z, title });
+      });
+    });
+
+    this.bodyEl.querySelectorAll('[data-pass-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const trig = INTERACTIVE_TRIGGERS.find((t) => t.id === btn.dataset.passOpen);
+        if (trig) this.open(trig);
+      });
+    });
+  }
+
+  renderResumeShowcase(gh) {
+    const p = gh.profile || {};
+    const email = gh.socialLinks?.email || 'mohilc24@gmail.com';
+    const linkedin = gh.socialLinks?.linkedin || 'https://www.linkedin.com/in/mohil-c-469955292';
+    const topLangs = computeLanguageStats(gh.repos).slice(0, 6);
+    const summaryText = `MOHIL C — CSE-AI Undergraduate | AI/Computer Vision (YOLOv8, CrackWise AI, AgriVision AI, VisionSafe AI), UAV & ESP32 Robotics (RescueRover), Full-Stack Web (React, Three.js, Flask). Contact: ${email} | GitHub: https://github.com/${gh.username}`;
+
+    this.bodyEl.innerHTML = `
+      <div class="bio-panel">
+        <div class="bio-header">
+          <img class="pixel-avatar-img" src="${escapeHtml(p.avatar_url || 'https://avatars.githubusercontent.com/u/176016365?v=4')}" referrerpolicy="no-referrer" alt="${escapeHtml(p.name || 'Mohil C')}" />
+          <div>
+            <h3>⭐ MOHIL C — DEVELOPER RESUME &amp; SKILLS</h3>
+            <p class="bio-handle">B.Tech CSE (Artificial Intelligence) · @${escapeHtml(gh.username)} · ${gh.repos.length} Repositories</p>
+            <div class="meta-pills">
+              ${topLangs.map((l) => `<span class="pixel-badge small">${escapeHtml(l.language)} (${l.count})</span>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="chip-grid">
+          <div class="repo-card">
+            <strong>🤖 AI &amp; COMPUTER VISION</strong>
+            <p>CrackWise AI (UAV structural crack detection), VisionSafe AI (real-time road hazard detection), AgriVision AI (crop disease &amp; health).</p>
+          </div>
+          <div class="repo-card">
+            <strong>🚁 UAV &amp; EMBEDDED ROBOTICS</strong>
+            <p>RescueRover ESP32-CAM disaster rover, autonomous telemetry pipelines, multi-sensor edge deployment.</p>
+          </div>
+          <div class="repo-card">
+            <strong>🌐 FULL-STACK &amp; 3D WEB</strong>
+            <p>Interactive Three.js 3D world portfolio, Hoshiko Web, House-Price Flask ML predictor, Munnar &amp; Pookalam apps.</p>
+          </div>
+          <div class="repo-card">
+            <strong>🏆 HACKATHONS &amp; COMMUNITY</strong>
+            <p>NASA Space Apps Challenge 2025 (LoopTroop), HackSphere 3.0, TinkerHub &amp; FOSS MBCCET automation bots.</p>
+          </div>
+        </div>
+
+        <div class="detail-actions">
+          <button class="pixel-btn accent small" id="resume-copy-brief">📋 COPY RESUME SUMMARY</button>
+          <span class="hint-text" id="resume-copy-msg"></span>
+          <a class="pixel-btn small" href="${escapeHtml(linkedin)}" target="_blank" rel="noopener noreferrer">LINKEDIN ↗</a>
+          <button class="pixel-btn small" id="resume-open-repos">📚 ALL ${gh.repos.length} REPOS</button>
+          <button class="pixel-btn small" id="resume-open-call">📞 CONTACT</button>
+        </div>
+      </div>
+    `;
+
+    this.bodyEl.querySelector('#resume-copy-brief').addEventListener('click', async () => {
+      const msgEl = this.bodyEl.querySelector('#resume-copy-msg');
+      try {
+        await navigator.clipboard.writeText(summaryText);
+        msgEl.textContent = 'Copied to clipboard!';
+        soundService.playCollect();
+      } catch {
+        msgEl.textContent = summaryText;
+      }
+    });
+
+    this.bodyEl.querySelector('#resume-open-repos').addEventListener('click', () => {
+      this.open({ id: 'quick-repos', roomId: 'study', title: 'ALL GITHUB REPOSITORIES', kind: 'github_repos', markerPos: [0, 1.5, 0] });
+    });
+    this.bodyEl.querySelector('#resume-open-call').addEventListener('click', () => {
+      this.renderCallingStation(this.store.getState().github);
     });
   }
 }

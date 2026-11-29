@@ -125,21 +125,28 @@ export class TriggerSystem {
     }
   }
 
-  createTriggerLabel(text) {
+  createTriggerLabel(text, active = false) {
     const cvs = document.createElement('canvas');
-    cvs.width = 320;
-    cvs.height = 56;
+    cvs.width = 560;
+    cvs.height = active ? 116 : 92;
     const ctx = cvs.getContext('2d');
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-    ctx.fillRect(2, 2, 316, 52);
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(2, 2, 316, 52);
-    ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 20px monospace';
+    ctx.fillStyle = active ? 'rgba(9, 13, 22, 0.96)' : 'rgba(15, 23, 42, 0.92)';
+    ctx.fillRect(3, 3, 554, cvs.height - 6);
+    ctx.strokeStyle = active ? '#facc15' : '#38bdf8';
+    ctx.lineWidth = active ? 6 : 4;
+    ctx.strokeRect(3, 3, 554, cvs.height - 6);
+
+    ctx.fillStyle = active ? '#ffffff' : '#facc15';
+    ctx.font = 'bold 30px "JetBrains Mono", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text.slice(0, 22), 160, 28);
+    ctx.fillText(text.slice(0, 28), 280, active ? 42 : 46);
+
+    if (active) {
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 22px "JetBrains Mono", system-ui, sans-serif';
+      ctx.fillText('PRESS [E] OR CLICK OPEN', 280, 86);
+    }
 
     const tex = new THREE.CanvasTexture(cvs);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -148,7 +155,7 @@ export class TriggerSystem {
 
     const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
     const sprite = new THREE.Sprite(spriteMat);
-    sprite.scale.set(2.9, 0.52, 1);
+    sprite.scale.set(3.8, active ? 0.8 : 0.64, 1);
     sprite.renderOrder = 999;
     return sprite;
   }
@@ -162,16 +169,27 @@ export class TriggerSystem {
       const baseY = item.trigger.markerPos[1];
       item.mesh.position.y = baseY + Math.sin(elapsed * 3.2 + item.phase) * 0.14;
       item.mesh.rotation.y = elapsed * (isActive ? 3.5 : 1.5);
-      item.mesh.scale.setScalar(isActive ? 1.45 : 0.9);
+      item.mesh.scale.setScalar(isActive ? 1.45 : 0.95);
       item.mesh.material = isActive ? this.activeMat : this.defaultMat;
     }
 
     for (const lbl of this.labelSprites) {
       const isActive = nearby && nearby.id === lbl.trigger.id;
-      lbl.sprite.position.y = lbl.baseY + Math.sin(elapsed * 3.2) * 0.08;
-      const s = isActive ? 1.18 : 1.0;
-      lbl.sprite.scale.set(2.9 * s, 0.52 * s, 1);
-      lbl.sprite.material.opacity = isActive ? 1.0 : 0.85;
+      const dist = Math.hypot(playerPos.x - lbl.trigger.x, playerPos.z - lbl.trigger.z);
+      if (lbl.wasActive !== isActive) {
+        lbl.wasActive = isActive;
+        const fresh = this.createTriggerLabel(lbl.trigger.title, isActive);
+        lbl.sprite.material.map.dispose();
+        lbl.sprite.material.map = fresh.material.map;
+        lbl.sprite.material.needsUpdate = true;
+        fresh.material.dispose();
+      }
+      lbl.sprite.position.y = lbl.baseY + (isActive ? 0.32 : 0) + Math.sin(elapsed * 3.2) * 0.08;
+      const s = isActive ? 1.18 : dist < 18 ? 1.0 : 0.86;
+      lbl.sprite.scale.set(3.8 * s, (isActive ? 0.82 : 0.64) * s, 1);
+      // Fade distant labels cleanly so they never pile on top of nearby clear text
+      const distAlpha = dist < 22 ? 0.96 : dist < 38 ? 0.55 : 0.18;
+      lbl.sprite.material.opacity = isActive ? 1.0 : distAlpha;
     }
 
     return { room, nearby };

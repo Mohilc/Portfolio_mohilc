@@ -52,6 +52,7 @@ export class CityBuilder {
     this.buildAnimatedTrafficAndSignals();
     this.buildSocialAndContactBooths();
     this.buildRepoDistrictBillboards();
+    this.buildTransitHubsAndWayfinding();
   }
 
   pushBox(targetList, w, h, d, faceTiles, x, y, z) {
@@ -92,7 +93,7 @@ export class CityBuilder {
     this.pushBox(this.shadowGeos, 14.5, 0.85, 0.35, TILES.FENCE_WHITE, -10.75, 0.42, 18.0);
     this.pushBox(this.shadowGeos, 14.5, 0.85, 0.35, TILES.FENCE_WHITE, 10.75, 0.42, 18.0);
     this.pushBox(this.shadowGeos, 0.35, 0.85, 16.0, TILES.FENCE_WHITE, -18.0, 0.42, -6.0);
-    this.pushBox(this.shadowGeos, 0.35, 0.85, 10.0, TILES.FENCE_WHITE, -18.0, 0.42, 13.0);
+    this.pushBox(this.shadowGeos, 0.35, 0.85, 7.0, TILES.FENCE_WHITE, -18.0, 0.42, 11.5);
     this.pushBox(this.shadowGeos, 0.35, 0.85, 16.0, TILES.FENCE_WHITE, 18.0, 0.42, -6.0);
     this.pushBox(this.shadowGeos, 0.35, 0.85, 10.0, TILES.FENCE_WHITE, 18.0, 0.42, 13.0);
   }
@@ -156,10 +157,10 @@ export class CityBuilder {
     this.pushBox(this.shadowGeos, 6.2, 8.5, 6.2, TILES.BUILDING_CONCRETE, 53, 4.25, -2.0);
     this.pushBox(this.shadowGeos, 7.0, 1.8, 7.0, TILES.BUILDING_GLASS, 53, 9.4, -2.0);
 
-    // House-Price ML Mini 3D Model House on Front Lawn (next to sign at 6.4, 13.0)
-    this.pushBox(this.shadowGeos, 1.1, 0.7, 1.1, TILES.SUNDIAL_STONE, 6.4, 0.35, 12.8);
-    this.pushBox(this.shadowGeos, 0.95, 0.65, 0.85, TILES.WALL_CREAM, 6.4, 1.02, 12.8);
-    this.pushBox(this.shadowGeos, 1.15, 0.35, 1.05, TILES.ROOF_SHINGLE, 6.4, 1.5, 12.8);
+    // House-Price ML Mini 3D Model House on East Patio Lawn (spaced clearly from Mailbox & Phone Booth)
+    this.pushBox(this.shadowGeos, 1.1, 0.7, 1.1, TILES.SUNDIAL_STONE, 7.0, 0.35, 12.8);
+    this.pushBox(this.shadowGeos, 0.95, 0.65, 0.85, TILES.WALL_CREAM, 7.0, 1.02, 12.8);
+    this.pushBox(this.shadowGeos, 1.15, 0.35, 1.05, TILES.ROOF_SHINGLE, 7.0, 1.5, 12.8);
   }
 
   buildDowntownCityAndNasaDome() {
@@ -455,36 +456,66 @@ export class CityBuilder {
     }
   }
 
-  makeSignTexture(title, sub, accentColor, bgColor = '#0f172a') {
+  makeSignTexture(title, sub, accentColor, bgColor = '#0b1120') {
     const cvs = document.createElement('canvas');
-    cvs.width = 256;
-    cvs.height = 64;
+    cvs.width = 512;
+    cvs.height = 160;
     const ctx = cvs.getContext('2d');
     ctx.fillStyle = bgColor;
-    ctx.fillRect(0, 0, 256, 64);
+    ctx.fillRect(0, 0, 512, 160);
     ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(2, 2, 252, 60);
-    ctx.fillStyle = accentColor;
-    ctx.font = 'bold 20px monospace';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 502, 150);
+
+    // Subtle dark text shadow for maximum outdoor contrast
     ctx.textAlign = 'center';
-    ctx.fillText(title, 128, 28);
+    ctx.font = 'bold 38px "JetBrains Mono", system-ui, sans-serif';
+    ctx.fillStyle = '#020617';
+    ctx.fillText(title, 258, 66);
+    ctx.fillStyle = accentColor;
+    ctx.fillText(title, 256, 64);
+
+    ctx.font = 'bold 22px "JetBrains Mono", system-ui, sans-serif';
+    ctx.fillStyle = '#020617';
+    ctx.fillText(sub, 258, 120);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 13px monospace';
-    ctx.fillText(sub, 128, 50);
+    ctx.fillText(sub, 256, 118);
 
     const tex = new THREE.CanvasTexture(cvs);
-    tex.magFilter = THREE.NearestFilter;
-    tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearFilter;
     tex.generateMipmaps = false;
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
 
+  /**
+   * Builds a crisp double-sided 3D sign board (+Z front and non-mirrored -Z back planes)
+   * so letters are sharp and readable from every camera orientation.
+   */
+  createSignBoardMesh(title, sub, accentColor, bgColor = '#0b1120', width = 3.4, height = 1.02) {
+    const group = new THREE.Group();
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.3, flatShading: true });
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.14), frameMat);
+    housing.castShadow = true;
+
+    const tex = this.makeSignTexture(title, sub, accentColor, bgColor);
+    const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+
+    const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.08, height - 0.08), faceMat);
+    frontFace.position.z = 0.08;
+    const backFace = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.08, height - 0.08), faceMat);
+    backFace.position.z = -0.08;
+    backFace.rotation.y = Math.PI;
+
+    group.add(housing, frontFace, backFace);
+    return group;
+  }
+
   buildSocialAndContactBooths() {
-    // 1. Calling & Contact Station (Pixel Phone Booth at 9.8, 15.6)
+    // 1. Calling & Contact Station (Pixel Phone Booth at 13.2, 15.2 - East Patio Corner)
     const booth = new THREE.Group();
-    booth.position.set(9.8, 0, 15.6);
+    booth.position.set(13.2, 0, 15.2);
     const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, flatShading: true });
     const glassMat = new THREE.MeshStandardMaterial({
       color: 0xbae6fd,
@@ -498,31 +529,29 @@ export class CityBuilder {
     const base = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.2, 1.75), darkMat);
     base.position.y = 0.1;
     const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.7, 0.2), redMat);
-    backWall.position.set(0, 1.45, 0.72);
+    backWall.position.set(0, 1.45, -0.72);
     backWall.castShadow = true;
     const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.7, 1.5), glassMat);
     sideL.position.set(-0.74, 1.45, 0);
     const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.7, 1.5), glassMat);
     sideR.position.set(0.74, 1.45, 0);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.35, 1.85), redMat);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.34, 1.9), redMat);
     roof.position.y = 2.95;
     roof.castShadow = true;
 
-    const callSign = new THREE.Mesh(
-      new THREE.BoxGeometry(1.6, 0.45, 0.25),
-      new THREE.MeshBasicMaterial({ map: this.makeSignTexture('CALL STATION', 'CONTACT MOHIL C', '#facc15', '#7f1d1d') })
-    );
-    callSign.position.set(0, 3.0, -0.82);
+    // Prominent double-sided rooftop sign clearly above roof trim
+    const callSign = this.createSignBoardMesh('CALL STATION', 'CONTACT MOHIL C', '#facc15', '#7f1d1d', 2.4, 0.72);
+    callSign.position.set(0, 3.55, 0);
 
-    // Pixel Phone Handset inside booth
+    // Pixel Phone Handset inside booth (facing South +Z)
     this.phoneHandset = new THREE.Group();
-    this.phoneHandset.position.set(0, 1.75, 0.52);
+    this.phoneHandset.position.set(0, 1.75, -0.52);
     const phoneBox = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 0.22), darkMat);
     const receiver = new THREE.Mesh(
       new THREE.BoxGeometry(0.18, 0.52, 0.18),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
     );
-    receiver.position.set(-0.26, 0, -0.05);
+    receiver.position.set(-0.26, 0, 0.05);
     this.phoneHandset.add(phoneBox, receiver);
 
     // Rising pulsing radio/signal waves above the Calling Station
@@ -531,7 +560,7 @@ export class CityBuilder {
         new THREE.BoxGeometry(1.1, 0.08, 1.1),
         new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7, wireframe: true })
       );
-      wave.position.y = 3.3;
+      wave.position.y = 4.05;
       wave.userData.phase = i * 0.33;
       booth.add(wave);
       this.phoneWaves.push(wave);
@@ -542,25 +571,22 @@ export class CityBuilder {
     booth.add(base, backWall, sideL, sideR, roof, callSign, this.phoneHandset, boothLight);
     this.root.add(booth);
 
-    // 2. GitHub Spot Kiosk (-9.5, 34.0 in City Plaza)
+    // 2. GitHub Spot Kiosk (-9.5, 34.0 in City Plaza) - Front-facing double-sided screens
     const ghKiosk = new THREE.Group();
     ghKiosk.position.set(-9.5, 0, 34.0);
     const ghStand = new THREE.Mesh(
-      new THREE.BoxGeometry(2.2, 2.3, 1.4),
+      new THREE.BoxGeometry(2.3, 2.2, 1.3),
       new THREE.MeshStandardMaterial({ color: 0x161b22, roughness: 0.35, metalness: 0.4, flatShading: true })
     );
-    ghStand.position.y = 1.15;
+    ghStand.position.y = 1.1;
     ghStand.castShadow = true;
-    const ghScreen = new THREE.Mesh(
-      new THREE.BoxGeometry(1.9, 0.85, 0.14),
-      new THREE.MeshBasicMaterial({ map: this.makeSignTexture('GITHUB SPOT', '@MOHILC · 49 REPOS', '#4ade80', '#0d1117') })
-    );
-    ghScreen.position.set(0, 1.75, -0.72);
+    const ghScreen = this.createSignBoardMesh('GITHUB SPOT', '@MOHILC · 49 REPOS', '#4ade80', '#0d1117', 2.6, 0.88);
+    ghScreen.position.set(0, 2.55, 0);
     this.githubHolo = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.55, 0),
+      new THREE.OctahedronGeometry(0.5, 0),
       new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.75, flatShading: true })
     );
-    this.githubHolo.position.set(0, 3.05, 0);
+    this.githubHolo.position.set(0, 3.65, 0);
     ghKiosk.add(ghStand, ghScreen, this.githubHolo);
     this.root.add(ghKiosk);
 
@@ -568,21 +594,18 @@ export class CityBuilder {
     const liKiosk = new THREE.Group();
     liKiosk.position.set(9.5, 0, 34.0);
     const liStand = new THREE.Mesh(
-      new THREE.BoxGeometry(2.2, 2.3, 1.4),
+      new THREE.BoxGeometry(2.3, 2.2, 1.3),
       new THREE.MeshStandardMaterial({ color: 0x0a66c2, roughness: 0.3, metalness: 0.3, flatShading: true })
     );
-    liStand.position.y = 1.15;
+    liStand.position.y = 1.1;
     liStand.castShadow = true;
-    const liScreen = new THREE.Mesh(
-      new THREE.BoxGeometry(1.9, 0.85, 0.14),
-      new THREE.MeshBasicMaterial({ map: this.makeSignTexture('LINKEDIN [in]', 'MOHIL C · CSE-AI', '#ffffff', '#0a66c2') })
-    );
-    liScreen.position.set(0, 1.75, -0.72);
+    const liScreen = this.createSignBoardMesh('LINKEDIN [in]', 'MOHIL C · CSE-AI', '#ffffff', '#0a66c2', 2.6, 0.88);
+    liScreen.position.set(0, 2.55, 0);
     this.linkedinHolo = new THREE.Mesh(
-      new THREE.BoxGeometry(0.75, 0.75, 0.75),
-      new THREE.MeshBasicMaterial({ map: this.makeSignTexture('in', 'CONNECT', '#ffffff', '#0a66c2') })
+      new THREE.BoxGeometry(0.65, 0.65, 0.65),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0a66c2, emissiveIntensity: 0.6, flatShading: true })
     );
-    this.linkedinHolo.position.set(0, 3.05, 0);
+    this.linkedinHolo.position.set(0, 3.65, 0);
     liKiosk.add(liStand, liScreen, this.linkedinHolo);
     this.root.add(liKiosk);
   }
@@ -590,45 +613,18 @@ export class CityBuilder {
   buildRepoDistrictBillboards() {
     const signs = [
       { title: 'AGRIVISION AI', sub: 'CROP & FARM LAB', x: -34, y: 2.3, z: -3.2, color: '#22c55e' },
-      { title: 'MUNNAR HILLS', sub: 'EARTH BLOOM TOUR', x: 0, y: 3.6, z: -25.1, color: '#4ade80' },
-      { title: 'HOSHIKO CAFE', sub: 'FOOD & STORIES', x: 31, y: 5.5, z: 10.6, color: '#f472b6' },
+      { title: 'MUNNAR HILLS', sub: 'EARTH BLOOM TOUR', x: 0, y: 3.85, z: -25.1, color: '#4ade80' },
+      { title: 'HOSHIKO CAFE', sub: 'FOOD & STORIES', x: 31, y: 5.5, z: 10.7, color: '#f472b6' },
       { title: 'RESCUE ROVER', sub: 'ESP32 & UAV LAB', x: 49, y: 2.5, z: 2.5, color: '#facc15' },
       { title: 'NASA SPACE HUB', sub: 'LOOPTROOP 2025', x: -32, y: 2.8, z: 38.6, color: '#38bdf8' },
-      { title: 'HOUSE PRICE ML', sub: 'FLASK PREDICTOR', x: 6.4, y: 1.5, z: 14.5, color: '#fb923c' },
+      { title: 'HOUSE PRICE ML', sub: 'FLASK PREDICTOR', x: 7.0, y: 2.2, z: 14.3, color: '#fb923c' },
     ];
 
     for (const s of signs) {
-      const cvs = document.createElement('canvas');
-      cvs.width = 256;
-      cvs.height = 64;
-      const ctx = cvs.getContext('2d');
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, 256, 64);
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, 252, 60);
-      ctx.fillStyle = s.color;
-      ctx.font = 'bold 20px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(s.title, 128, 28);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText(s.sub, 128, 50);
-
-      const tex = new THREE.CanvasTexture(cvs);
-      tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.NearestFilter;
-      tex.generateMipmaps = false;
-      tex.colorSpace = THREE.SRGBColorSpace;
-
-      const board = new THREE.Mesh(
-        new THREE.BoxGeometry(3.4, 0.9, 0.16),
-        new THREE.MeshBasicMaterial({ map: tex })
-      );
+      const board = this.createSignBoardMesh(s.title, s.sub, s.color, '#0b1120', 3.6, 1.04);
       board.position.set(s.x, s.y, s.z);
-      board.castShadow = true;
 
-      if (s.y < 3.5) {
+      if (s.y < 3.6) {
         const post = new THREE.Mesh(
           new THREE.BoxGeometry(0.22, s.y - 0.4, 0.22),
           new THREE.MeshLambertMaterial({ color: 0x5e3a24 })
@@ -638,6 +634,91 @@ export class CityBuilder {
       }
 
       this.root.add(board);
+    }
+  }
+
+  buildTransitHubsAndWayfinding() {
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.5 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+    const taxiYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, flatShading: true });
+    const stonePadMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, flatShading: true });
+
+    // 1. Cycle Parking Dock at (-14.2, 15.8) (West Patio Gate)
+    const cyclePad = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.1, 2.6), stonePadMat);
+    cyclePad.position.set(-14.2, 0.05, 15.8);
+    cyclePad.receiveShadow = true;
+    const rackBar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.55, 0.14), steelMat);
+    rackBar.position.set(-14.2, 0.28, 15.0);
+    const cycleSign = this.createSignBoardMesh('CYCLE DOCK', 'FREE BIKE RIDE', '#4ade80', '#052e16', 2.4, 0.72);
+    cycleSign.position.set(-14.2, 2.25, 14.3);
+    const cyclePost = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.9, 0.18), steelMat);
+    cyclePost.position.set(-14.2, 0.95, 14.3);
+    this.root.add(cyclePad, rackBar, cycleSign, cyclePost);
+
+    // 2. Motorbike Bay at (20.6, 15.8) (East Gate / Cafe Corner)
+    const motoPad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 3.0), darkMat);
+    motoPad.position.set(20.6, 0.06, 15.8);
+    motoPad.receiveShadow = true;
+    const motoSign = this.createSignBoardMesh('MOTO BAY', 'FAST STREET BIKE', '#fb7185', '#4c0519', 2.5, 0.74);
+    motoSign.position.set(20.6, 2.25, 14.2);
+    const motoPost = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.9, 0.18), steelMat);
+    motoPost.position.set(20.6, 0.95, 14.2);
+    this.root.add(motoPad, motoSign, motoPost);
+
+    // 3. Illuminated City Taxi Shelter at (6.5, 18.6) -> Curb Taxi Stand at (6.5, 19.3)
+    const shelter = new THREE.Group();
+    shelter.position.set(6.5, 0, 18.5);
+    const pL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.5, 0.18), steelMat);
+    pL.position.set(-1.35, 1.25, -0.35);
+    const pR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.5, 0.18), steelMat);
+    pR.position.set(1.35, 1.25, -0.35);
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 1.4), taxiYellowMat);
+    canopy.position.set(0, 2.55, 0.1);
+    canopy.castShadow = true;
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.45, 0.5), taxiYellowMat);
+    bench.position.set(0, 0.25, -0.2);
+    const taxiBanner = this.createSignBoardMesh('TAXI STAND', 'PRESS [T] CALL CAB', '#facc15', '#0f172a', 2.8, 0.82);
+    taxiBanner.position.set(0, 3.12, 0.1);
+    shelter.add(pL, pR, canopy, bench, taxiBanner);
+    this.root.add(shelter);
+
+    // 4. Passport & Guide Kiosk on West Avenue (-21.0, 18.0)
+    const kiosk = new THREE.Group();
+    kiosk.position.set(-21.0, 0, 18.0);
+    const kBase = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.8, 0.7), darkMat);
+    kBase.position.y = 0.9;
+    kBase.castShadow = true;
+    const kScreen = this.createSignBoardMesh('PASSPORT KIOSK', 'GUIDE & LANDMARKS', '#38bdf8', '#082f49', 2.6, 0.8);
+    kScreen.position.y = 2.25;
+    kiosk.add(kBase, kScreen);
+    this.root.add(kiosk);
+
+    // 5. Mohil C Resume & Showcase Stage at South Plaza (0.0, 48.8)
+    const stage = new THREE.Group();
+    stage.position.set(0.0, 0, 48.8);
+    const platform = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.36, 1.4), steelMat);
+    platform.position.y = 0.18;
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.2, 0.28), taxiYellowMat);
+    p1.position.set(-1.5, 1.3, 0);
+    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.2, 0.28), taxiYellowMat);
+    p2.position.set(1.5, 1.3, 0);
+    const showcaseSign = this.createSignBoardMesh('MOHIL C RESUME', 'SKILLS · CASE STUDIES', '#facc15', '#172554', 3.8, 1.06);
+    showcaseSign.position.set(0, 2.35, 0);
+    stage.add(platform, p1, p2, showcaseSign);
+    this.root.add(stage);
+
+    // 6. Road Directional Wayfinding Signposts along VisionSafe Ave
+    const wayposts = [
+      { title: '<- AGRI FARM | PARK', sub: 'HOUSE NORTH ^', x: -24.5, z: 19.2, color: '#4ade80' },
+      { title: 'CAFE & ROVER ->', sub: 'PLAZA & NASA v', x: 24.5, z: 19.2, color: '#38bdf8' },
+      { title: 'v DOWNTOWN PLAZA', sub: 'GITHUB · LINKEDIN', x: 0.0, z: 30.2, color: '#facc15' },
+    ];
+    for (const wp of wayposts) {
+      const board = this.createSignBoardMesh(wp.title, wp.sub, wp.color, '#090d16', 3.2, 0.86);
+      board.position.set(wp.x, 2.55, wp.z);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.2, 0.2), steelMat);
+      post.position.set(wp.x, 1.1, wp.z);
+      this.root.add(board, post);
     }
   }
 

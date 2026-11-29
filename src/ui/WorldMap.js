@@ -285,6 +285,17 @@ export class WorldMap {
     const hBR = worldToMapPx(12, 10, w, h);
     ctx.strokeRect(hTL.x, hTL.y, hBR.x - hTL.x, hBR.y - hTL.y);
 
+    if (showLabels) {
+      const nvTL = worldToMapPx(-13.1, -10.9, w, h);
+      const nvBR = worldToMapPx(13.1, 11.5, w, h);
+      ctx.save();
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(nvTL.x, nvTL.y, nvBR.x - nvTL.x, nvBR.y - nvTL.y);
+      ctx.restore();
+    }
+
     // VisionSafe AI Avenue & South Boulevard
     mapRect(0, 24, 132, 8, '#1e293b');
     mapRect(0, 24, 132, 0.8, '#facc15');
@@ -320,9 +331,13 @@ export class WorldMap {
       ctx.stroke();
 
       if (showLabels) {
-        ctx.fillStyle = isSelected ? '#facc15' : '#f1f5f9';
-        ctx.font = 'bold 9px monospace';
-        ctx.fillText(t.title.slice(0, 16), pt.x + 7, pt.y + 3);
+        const labelText = t.title.slice(0, 18);
+        ctx.font = 'bold 10px "JetBrains Mono", system-ui, sans-serif';
+        const tw = ctx.measureText(labelText).width;
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.86)';
+        ctx.fillRect(pt.x + 6, pt.y - 7, tw + 6, 13);
+        ctx.fillStyle = isSelected ? '#facc15' : '#f8fafc';
+        ctx.fillText(labelText, pt.x + 9, pt.y + 3);
       }
     }
 

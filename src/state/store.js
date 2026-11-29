@@ -89,6 +89,7 @@ export function createPortfolioStore(options = {}) {
       pointerLocked: false,
       activeModal: null, // null | 'avatar' | 'github' | 'map'
       tourCompletedSteps: persisted?.tourCompletedSteps || [],
+      visitedStations: persisted?.visitedStations || [],
     },
     games: {
       ...DEFAULT_PERSISTED.games,
@@ -105,6 +106,7 @@ export function createPortfolioStore(options = {}) {
       githubUsername: state.github.username,
       featuredRepo: state.github.featuredRepo,
       tourCompletedSteps: state.world.tourCompletedSteps,
+      visitedStations: state.world.visitedStations,
       games: state.games,
     });
   }
@@ -248,6 +250,22 @@ export function createPortfolioStore(options = {}) {
       };
       persist();
       notify(['world']);
+    },
+
+    markStationVisited(stationId) {
+      if (!stationId) return false;
+      const prev = state.world.visitedStations || [];
+      if (prev.includes(stationId)) return false;
+      state = {
+        ...state,
+        world: {
+          ...state.world,
+          visitedStations: [...prev, stationId],
+        },
+      };
+      persist();
+      notify(['world']);
+      return true;
     },
   };
 }

@@ -61,6 +61,7 @@ export class HouseBuilder {
     this.buildFurniture();
     this.buildGardenProps();
     this.buildHouseAnimations();
+    this.buildHouseRoomLabels();
   }
 
   makeAtlasBox(w, h, d, faceTiles, x, y, z, parent = this.root, castShadow = true) {
@@ -300,19 +301,19 @@ export class HouseBuilder {
   }
 
   buildGardenProps() {
-    // Environment Sundial / Lantern at (-4.5, 13.0)
-    this.makeAtlasBox(1.2, 0.35, 1.2, TILES.SUNDIAL_STONE, -4.5, 0.18, 13.0);
-    this.makeAtlasBox(0.55, 1.25, 0.55, TILES.SUNDIAL_STONE, -4.5, 0.95, 13.0);
-    this.makeAtlasBox(0.75, 0.6, 0.75, TILES.LANTERN_GLOW, -4.5, 1.8, 13.0);
+    // Environment Sundial / Lantern at (-5.2, 13.0)
+    this.makeAtlasBox(1.2, 0.35, 1.2, TILES.SUNDIAL_STONE, -5.2, 0.18, 13.0);
+    this.makeAtlasBox(0.55, 1.25, 0.55, TILES.SUNDIAL_STONE, -5.2, 0.95, 13.0);
+    this.makeAtlasBox(0.75, 0.6, 0.75, TILES.LANTERN_GLOW, -5.2, 1.8, 13.0);
 
-    // GitHub Mailbox at (4.2, 13.5)
-    this.makeAtlasBox(0.28, 1.0, 0.28, TILES.WOOD_WALNUT, 4.2, 0.5, 13.5);
-    this.makeAtlasBox(0.7, 0.55, 0.9, TILES.MAILBOX_BLUE, 4.2, 1.25, 13.5);
+    // GitHub Mailbox at (4.8, 13.0)
+    this.makeAtlasBox(0.28, 1.0, 0.28, TILES.WOOD_WALNUT, 4.8, 0.5, 13.0);
+    this.makeAtlasBox(0.7, 0.55, 0.9, TILES.MAILBOX_BLUE, 4.8, 1.25, 13.0);
 
-    // Low-poly Pixel Oak Trees
+    // Low-poly Pixel Oak Trees (symmetrically framing NW & NE patio lawn)
     const treePositions = [
-      [-14.8, 14.2],
-      [14.8, 14.2],
+      [-15.5, 11.8],
+      [15.5, 11.8],
       [-15.2, -7.5],
       [15.2, -7.5],
     ];
@@ -348,7 +349,7 @@ export class HouseBuilder {
     // Dynamic Physics Props (linked to PhysicsSystem)
     this.physicsPropMeshes = {
       'patio-soccer-ball': this.makeAtlasBox(0.72, 0.72, 0.72, TILES.SOCCER_BALL, 2.4, 0.42, 15.2),
-      'patio-crate-1': this.makeAtlasBox(0.85, 0.85, 0.85, TILES.CRATE_WOOD, -7.2, 0.42, 13.8),
+      'patio-crate-1': this.makeAtlasBox(0.85, 0.85, 0.85, TILES.CRATE_WOOD, -15.5, 0.42, -2.5),
       'lab-rover-cube': this.makeAtlasBox(0.7, 0.7, 0.7, TILES.DRONE_BODY, 7.5, 0.45, -2.4),
       'park-soccer-ball': this.makeAtlasBox(0.72, 0.72, 0.72, TILES.SOCCER_BALL, -34.0, 0.42, 4.0),
     };
@@ -443,6 +444,7 @@ export class HouseBuilder {
   updateCutaway(cameraMode, cameraYaw) {
     if (cameraMode === 'firstPerson') {
       this.roofGroup.visible = true;
+      this.floatingSignGroup.visible = false;
       for (const group of Object.values(this.wallMeshes)) {
         for (const m of group) {
           m.scale.y = 1;
@@ -457,6 +459,7 @@ export class HouseBuilder {
 
     // Isometric cutaway: hide roof so all 4 rooms shine clearly
     this.roofGroup.visible = false;
+    this.floatingSignGroup.visible = true;
 
     // Camera view vector points from camera to target; determine which side camera sits on
     const camOffsetX = Math.sin(cameraYaw);
@@ -543,6 +546,43 @@ export class HouseBuilder {
     if (this.robotArmBase && this.robotArmUpper) {
       this.robotArmBase.rotation.y = Math.sin(elapsed * 1.2) * 0.65;
       this.robotArmUpper.rotation.x = -0.25 + Math.sin(elapsed * 2.4) * 0.35;
+    }
+  }
+
+  buildHouseRoomLabels() {
+    if (typeof document === 'undefined') return;
+    const rooms = [
+      { title: 'STUDY · 49 REPOS', color: '#60a5fa', x: -6.0, z: -5.0 },
+      { title: 'AI & DRONE LAB', color: '#22d3ee', x: 6.0, z: -5.0 },
+      { title: 'LOUNGE · BIO & TV', color: '#facc15', x: -6.0, z: 5.0 },
+      { title: 'ARCADE & HACKS', color: '#c084fc', x: 6.0, z: 5.0 },
+    ];
+    for (const r of rooms) {
+      const cvs = document.createElement('canvas');
+      cvs.width = 420;
+      cvs.height = 80;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = 'rgba(11, 17, 32, 0.9)';
+      ctx.fillRect(4, 4, 412, 72);
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(4, 4, 412, 72);
+      ctx.fillStyle = r.color;
+      ctx.font = 'bold 30px "JetBrains Mono", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(r.title, 210, 41);
+
+      const tex = new THREE.CanvasTexture(cvs);
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.92 })
+      );
+      sprite.position.set(r.x, 4.45, r.z);
+      sprite.scale.set(4.1, 0.78, 1);
+      this.floatingSignGroup.add(sprite);
     }
   }
 }

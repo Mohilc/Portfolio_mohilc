@@ -13,6 +13,7 @@ export class HudController {
       onToggleLock,
       onOpenTrigger,
       onOpenProjects,
+      onOpenPassport,
       onOpenGuide,
       onOpenContact,
       onOpenMap,
@@ -34,6 +35,7 @@ export class HudController {
     this.onToggleLock = onToggleLock;
     this.onOpenTrigger = onOpenTrigger;
     this.onOpenProjects = onOpenProjects;
+    this.onOpenPassport = onOpenPassport;
     this.onOpenGuide = onOpenGuide;
     this.onOpenContact = onOpenContact;
     this.onOpenMap = onOpenMap;
@@ -48,10 +50,12 @@ export class HudController {
     this.onZoom = onZoom;
     this.avatarModal = avatarModal;
     this.githubModal = githubModal;
+    this.toastTimer = null;
 
     this.els = {
       avatarPhoto: document.getElementById('hud-avatar-photo'),
       roomBadge: document.getElementById('hud-room-badge'),
+      roomDesc: document.getElementById('hud-room-desc'),
       title: document.getElementById('hud-portfolio-title'),
       githubStatus: document.getElementById('hud-github-status'),
       menuPanel: document.getElementById('hud-menu-panel'),
@@ -60,12 +64,17 @@ export class HudController {
       mobileDroneBtn: document.getElementById('btn-drone-mode-mobile'),
       mobileMapBtn: document.getElementById('btn-map-modal-mobile'),
       projectsBtn: document.getElementById('btn-projects-modal'),
+      passportBtn: document.getElementById('btn-passport-modal'),
       guideBtn: document.getElementById('btn-guide-modal'),
       mapBtn: document.getElementById('btn-map-modal'),
       taxiBtn: document.getElementById('btn-taxi-call'),
       cycleBtn: document.getElementById('btn-ride-cycle'),
       motoBtn: document.getElementById('btn-ride-moto'),
       droneBtn: document.getElementById('btn-drone-mode'),
+      helpBtn: document.getElementById('btn-help-toggle'),
+      helpBanner: document.getElementById('quick-help-banner'),
+      helpCloseBtn: document.getElementById('btn-close-help'),
+      toastBanner: document.getElementById('toast-banner'),
       touchBtn: document.getElementById('btn-touch-toggle'),
       droneBanner: document.getElementById('drone-hud-banner'),
       droneAlt: document.getElementById('drone-alt'),
@@ -126,6 +135,10 @@ export class HudController {
       this.els.menuPanel?.classList.remove('open');
       this.onOpenProjects();
     });
+    this.els.passportBtn?.addEventListener('click', () => {
+      this.els.menuPanel?.classList.remove('open');
+      this.onOpenPassport?.();
+    });
     this.els.guideBtn.addEventListener('click', () => {
       this.els.menuPanel?.classList.remove('open');
       this.onOpenGuide();
@@ -149,6 +162,15 @@ export class HudController {
     this.els.droneBtn?.addEventListener('click', () => {
       this.els.menuPanel?.classList.remove('open');
       this.onToggleDrone();
+    });
+    this.els.helpBtn?.addEventListener('click', () => {
+      this.els.helpBanner?.classList.toggle('hidden');
+      this.els.menuPanel?.classList.remove('open');
+      soundService.playCollect();
+    });
+    this.els.helpCloseBtn?.addEventListener('click', () => {
+      this.els.helpBanner?.classList.add('hidden');
+      soundService.playClose();
     });
     this.els.touchBtn?.addEventListener('click', () => this.onToggleTouch());
     this.els.droneRecallBtn?.addEventListener('click', () => this.onRecallDrone());
@@ -193,9 +215,23 @@ export class HudController {
     this.els.openTriggerBtn.addEventListener('click', () => this.onOpenTrigger());
   }
 
+  showToast(message, tone = 'info', durationMs = 3400) {
+    if (!this.els.toastBanner) return;
+    this.els.toastBanner.textContent = message;
+    this.els.toastBanner.classList.toggle('warn', tone === 'warn');
+    this.els.toastBanner.classList.remove('hidden');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      this.els.toastBanner?.classList.add('hidden');
+    }, durationMs);
+  }
+
   sync(state, nearbyTrigger) {
     const room = ROOMS.find((r) => r.id === state.world.activeRoomId) || ROOMS[0];
     this.els.roomBadge.textContent = room.name;
+    if (this.els.roomDesc) {
+      this.els.roomDesc.textContent = `· ${room.subtitle}`;
+    }
 
     document.querySelectorAll('.room-btn').forEach((btn) => {
       btn.classList.toggle('accent', btn.dataset.room === room.id);
@@ -211,8 +247,14 @@ export class HudController {
     if (this.els.avatarPhoto && targetSrc && this.els.avatarPhoto.src !== targetSrc) {
       this.els.avatarPhoto.src = targetSrc;
     }
-    this.els.title.textContent = `${(gh.username || 'MOHILC').toUpperCase()}.3D`;
+    if (this.els.title?.firstChild?.nodeType === 3) {
+      this.els.title.firstChild.nodeValue = `${(gh.username || 'MOHILC').toUpperCase()}.3D `;
+    }
     this.els.projectsBtn.textContent = `REPOS (${gh.repos.length})`;
+    if (this.els.passportBtn) {
+      const visitedCount = (state.world.visitedStations || []).length;
+      this.els.passportBtn.textContent = `📖 PASSPORT (${visitedCount})`;
+    }
     this.els.githubStatus.textContent =
       gh.source === 'loading'
         ? 'SYNCING GITHUB...'

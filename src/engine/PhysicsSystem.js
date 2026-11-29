@@ -54,9 +54,9 @@ export class PhysicsSystem {
       {
         id: 'patio-crate-1',
         kind: 'crate',
-        x: -7.2,
+        x: -15.5,
         y: 0.4,
-        z: 13.8,
+        z: -2.5,
         vx: 0,
         vy: 0,
         vz: 0,

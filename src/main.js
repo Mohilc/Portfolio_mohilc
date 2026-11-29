@@ -161,15 +161,25 @@ function mountRide(type) {
   if (worldMap.isOpen()) worldMap.close();
 
   const { x: px, z: pz } = physicsSystem.player;
-  // Step onto patio driveway if mounting cycle/motorbike from inside house rooms
-  if (type !== 'taxi' && Math.abs(px) < 12.2 && Math.abs(pz) < 10.2) {
-    physicsSystem.teleportPlayer(-2.0, 15.0);
-    avatarBuilder.root.position.set(-2.0, 0, 15.0);
+  // Vehicles stay strictly outdoors: step player outside if mounting from inside house rooms
+  if (Math.abs(px) < 13.0 && pz > -11.0 && pz < 11.5) {
+    const outSpot = type === 'cycle' ? { x: -14.2, z: 16.0 } : type === 'motorbike' ? { x: 20.6, z: 16.0 } : { x: 0.0, z: 16.8 };
+    physicsSystem.teleportPlayer(outSpot.x, outSpot.z);
+    avatarBuilder.root.position.set(outSpot.x, 0, outSpot.z);
+    hud.showToast('🚫 Vehicles stay outside! Stepped you outdoors to mount.');
   }
 
   vehicleSystem.mountVehicle(type, { x: physicsSystem.player.x, z: physicsSystem.player.z });
-  if (type === 'cycle') soundService.playBell();
-  else soundService.playHorn();
+  if (type === 'cycle') {
+    soundService.playBell();
+    hud.showToast('🚲 Riding Pixel Bicycle Outdoors · WASD Pedal · H Bell · F Exit');
+  } else if (type === 'motorbike') {
+    soundService.playHorn();
+    hud.showToast('🏍 Riding Turbo Motorbike Outdoors · WASD Drive · H Horn · F Exit');
+  } else {
+    soundService.playHorn();
+    hud.showToast('🚖 Driving Yellow Cab Outdoors · Pick Dest or WASD Steer · F Exit');
+  }
   particlePool.emitBurst(physicsSystem.player.x, 1.0, physicsSystem.player.z, 10);
   touchControls.setRideMode(true);
   hud.setRideStatus(
@@ -212,6 +222,17 @@ function openTaxiDispatcher() {
   });
 }
 
+function openPassportModal() {
+  cameraRig.unlock();
+  drawer.open({
+    id: 'world-kiosk',
+    roomId: 'avenue',
+    title: 'VISITOR PASSPORT & GUIDE',
+    kind: 'world_passport',
+    markerPos: [physicsSystem.player.x, 2.2, physicsSystem.player.z],
+  });
+}
+
 function dispatchTaxiTo(destination) {
   if (droneController.state.active) toggleDroneMode(false);
   if (drawer.isOpen()) drawer.close();
@@ -219,7 +240,7 @@ function dispatchTaxiTo(destination) {
   if (vehicleSystem.activeVehicle && vehicleSystem.activeVehicle !== 'taxi') {
     vehicleSystem.dismount();
   }
-  vehicleSystem.callTaxi({ x: physicsSystem.player.x, z: physicsSystem.player.z }, destination);
+  const status = vehicleSystem.callTaxi({ x: physicsSystem.player.x, z: physicsSystem.player.z }, destination);
   soundService.playHorn();
   particlePool.emitBurst(physicsSystem.player.x, 1.2, physicsSystem.player.z, 10);
   touchControls.setRideMode(Boolean(vehicleSystem.activeVehicle));
@@ -228,6 +249,11 @@ function dispatchTaxiTo(destination) {
     vehicleSystem.vehicles.taxi.phase,
     destination?.title
   );
+  if (status === 'arriving') {
+    hud.showToast(`🚖 Yellow Taxi dispatched! Driving outdoors to pick you up -> ${destination?.title || 'Ride'}`);
+  } else {
+    hud.showToast(`🚖 Heading to ${destination?.title || 'destination'}!`);
+  }
 }
 
 function toggleDroneMode(forceState) {
@@ -261,6 +287,7 @@ function teleportToPoint(x, z) {
 const tourGuide = new TourGuide(scene, store, {
   pillEl: document.getElementById('tour-pill'),
   onTeleportPoint: teleportToPoint,
+  onCallTaxi: (dest) => dispatchTaxiTo(dest),
   onEmitBurst: (x, y, z) => particlePool.emitBurst(x, y, z, 12),
 });
 
@@ -279,6 +306,10 @@ const worldMap = new WorldMap({
   onOpenTrigger: (trigger) => {
     cameraRig.unlock();
     tourGuide.markTriggerVisited(trigger.id);
+    if (store.markStationVisited(trigger.id)) {
+      const n = (store.getState().world.visitedStations || []).length;
+      hud.showToast(`⭐ Stamped "${trigger.title}" in Passport! (${n} visited)`);
+    }
     drawer.open(trigger);
   },
 });
@@ -287,6 +318,10 @@ function openActiveTrigger() {
   if (!currentNearbyTrigger) return;
   cameraRig.unlock();
   tourGuide.markTriggerVisited(currentNearbyTrigger.id);
+  if (store.markStationVisited(currentNearbyTrigger.id)) {
+    const n = (store.getState().world.visitedStations || []).length;
+    hud.showToast(`⭐ Stamped "${currentNearbyTrigger.title}" in Passport! (${n} visited)`);
+  }
   drawer.open(currentNearbyTrigger);
 }
 
@@ -314,6 +349,7 @@ const hud = new HudController(store, {
       markerPos: [avatarBuilder.root.position.x, 1.5, avatarBuilder.root.position.z],
     });
   },
+  onOpenPassport: () => openPassportModal(),
   onOpenGuide: () => {
     cameraRig.unlock();
     drawer.open({
@@ -519,6 +555,7 @@ let currentFps = 60;
 let stepParticleTimer = 0;
 let smokeTimer = 0;
 let lastHitSfxAt = 0;
+let lastBlockToastAt = 0;
 let lastRoomId = store.getState().world.activeRoomId;
 let wasRidingUi = false;
 
@@ -612,14 +649,32 @@ function animate() {
       playerPos: { x: physState.x, z: physState.z },
     },
     {
-      onTaxiPickup: (taxi) => {
+      onTaxiPickup: (taxi, droppedAtGate) => {
         soundService.playHorn();
         particlePool.emitBurst(taxi.x, 1.2, taxi.z, 12);
         touchControls.setRideMode(true);
+        hud.showToast(
+          droppedAtGate
+            ? '🚖 Picked you up outside Front Gate! On our way.'
+            : '🚖 Yellow Cab picked you up! Enjoy the ride.'
+        );
       },
-      onTaxiArrived: (_title, taxi) => {
+      onTaxiArrived: (title, taxi, wasGateDrop) => {
         soundService.playBell();
         particlePool.emitBurst(taxi.x, 1.5, taxi.z, 14);
+        hud.showToast(
+          wasGateDrop
+            ? `🚪 Arrived at ${title}! Vehicles stay outdoors — walk straight inside!`
+            : `🚖 Arrived at ${title}! Press [F] to exit cab or keep driving.`
+        );
+      },
+      onBlockedHouse: () => {
+        const now = performance.now();
+        if (now - lastBlockToastAt > 2200) {
+          lastBlockToastAt = now;
+          soundService.playHit();
+          hud.showToast('🚫 Vehicles stay OUTSIDE only! Press [F] to park & walk inside.', 'warn');
+        }
       },
     }
   );

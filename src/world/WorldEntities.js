@@ -44,7 +44,7 @@ export class WorldEntities {
 
   buildDogs() {
     const dogConfigs = [
-      { cx: -6.5, cz: 15.2, rx: 3.2, rz: 1.6, speed: 0.75, bodyColor: 0xd97706, earColor: 0x78350f },
+      { cx: 4.2, cz: -16.5, rx: 3.4, rz: 1.8, speed: 0.72, bodyColor: 0xd97706, earColor: 0x78350f },
       { cx: -34.0, cz: 10.5, rx: 4.5, rz: 2.5, speed: 0.9, bodyColor: 0xfef3c7, earColor: 0x92400e },
     ];
 
@@ -116,6 +116,10 @@ export class WorldEntities {
       { x0: 23, z0: 16.0, x1: 38, z1: 16.0, speed: 1.8, shirt: 0xf59e0b, hair: 0x4a2c2a, skin: 0xf1c27d },
       // Sports Park jogger
       { cx: -34, cz: 4.0, radius: 6.2, speed: 0.72, shirt: 0xef4444, hair: 0x0f172a, skin: 0x8d5524 },
+      // NASA Space Observatory Engineer
+      { x0: -40, z0: 36.2, x1: -24, z1: 36.2, speed: 1.9, shirt: 0x38bdf8, hair: 0x1e293b, skin: 0xf1c27d },
+      // Munnar Tea Hills Trail Visitor
+      { x0: -12, z0: -23.0, x1: 12, z1: -23.0, speed: 1.7, shirt: 0xa855f7, hair: 0x27272a, skin: 0xc68642 },
     ];
 
     for (let i = 0; i < npcPaths.length; i += 1) {
@@ -217,13 +221,13 @@ export class WorldEntities {
       n.torso.rotation.y = Math.cos(stride) * 0.06;
     }
 
-    // Meiyon Helper Bot bobbing near front porch / tech campus
+    // Meiyon Helper Bot hovering near East AI Wing & Patio Garden
     if (this.helperBot) {
       const t = elapsed * 0.75;
       this.helperBot.position.set(
-        6.5 + Math.cos(t) * 2.2,
-        1.55 + Math.sin(elapsed * 3.5) * 0.16,
-        16.2 + Math.sin(t) * 1.4
+        14.2 + Math.cos(t) * 1.8,
+        1.75 + Math.sin(elapsed * 3.5) * 0.16,
+        10.2 + Math.sin(t) * 1.4
       );
       this.helperBot.rotation.y = Math.sin(elapsed * 0.9) * 0.8;
     }

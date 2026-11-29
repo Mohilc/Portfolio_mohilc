@@ -324,13 +324,14 @@ body,
 }
 
 .hint-text {
-  font-size: 11px;
-  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #cbd5e1;
   margin: 0;
 }
 
 .warn-text {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gold);
 }
 
@@ -651,14 +652,63 @@ body,
   margin-top: 10px;
 }
 
-/* === Interactive Tour Pill & Minimap === */
+/* === Interactive Tour Pill, Toast, Quick Help & Minimap === */
+.hud-room-desc {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+#toast-banner {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  padding: 9px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f8fafc;
+  background: rgba(11, 17, 32, 0.96);
+  border-color: var(--gold);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  max-width: min(560px, calc(100vw - 24px));
+  text-align: center;
+}
+
+#toast-banner.warn {
+  border-color: var(--danger);
+  color: #fecdd3;
+}
+
+#quick-help-banner {
+  position: fixed;
+  bottom: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: #e2e8f0;
+  border-color: var(--accent);
+  max-width: calc(100vw - 400px);
+}
+
+#quick-help-banner strong {
+  color: var(--gold);
+}
+
 #tour-pill {
   position: fixed;
   top: 74px;
   left: 10px;
   z-index: 19;
-  width: 268px;
-  padding: 9px 11px;
+  width: 288px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -669,19 +719,26 @@ body,
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gold);
+}
+
+.tour-dist {
+  font-size: 11px;
+  font-weight: 700;
+  color: #4ade80;
 }
 
 .tour-desc {
   margin: 0;
-  font-size: 10px;
-  line-height: 1.4;
-  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #e2e8f0;
 }
 
 .tour-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -901,8 +958,19 @@ body,
     font-size: 11px;
   }
 
-  .hud-subtitle {
+  .hud-subtitle,
+  .hud-room-desc {
     display: none;
+  }
+
+  #quick-help-banner {
+    display: none;
+  }
+
+  #toast-banner {
+    top: 62px;
+    font-size: 11px;
+    padding: 7px 10px;
   }
 
   .hud-compact-btns {
