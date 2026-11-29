@@ -3,6 +3,7 @@ import {
   computeLanguageStats,
   fetchRepoReadme,
   LANGUAGE_COLORS,
+  resolvePlaceRepos,
 } from '../services/githubService.js';
 import { soundService } from '../services/soundService.js';
 import { INTERACTIVE_TRIGGERS, ROOMS } from '../world/HouseData.js';
@@ -147,7 +148,10 @@ export class InteractiveDrawer {
         this.renderRetroTV(gh);
         break;
       case 'drone_lab':
-        this.renderDroneLab(gh);
+        this.renderDroneLab(gh, 'droneWorkbench');
+        break;
+      case 'rover_arena':
+        this.renderDroneLab(gh, 'roverArena');
         break;
       case 'cli_terminal':
         this.renderCliTerminal(state);
@@ -156,27 +160,70 @@ export class InteractiveDrawer {
         this.cleanupGame = mountContributionSnake(this.bodyEl, gh.repos, this.store);
         break;
       case 'hackathons':
-        this.renderHackathons(gh);
+        this.renderPlaceRepoList(
+          gh,
+          'hackathons',
+          'HACKATHONS, BOTS & USELESS PROJECTS',
+          'HackSphere 3.0, NASA Space Apps 2025, FOSS MBCCET Bot & TinkerHub builds — exact live links.',
+          { withSynth: true }
+        );
         break;
       case 'agri_eco':
-        this.renderRepoBucket(
+        this.renderPlaceRepoList(
           gh,
-          'agriEco',
-          'AgriVision AI Crop Intelligence, Munnar Tourism, Earth Bloom & Onam Pookalam Builds'
+          'agriFarm',
+          'AGRIVISION AI CROP FARM & ECO LAB',
+          'Official Mohilc agriculture AI & environmental web repositories.',
+        );
+        break;
+      case 'munnar_hills':
+        this.renderPlaceRepoList(
+          gh,
+          'munnarHills',
+          'MUNNAR TEA HILLS & CULTURAL BUILDS',
+          'Munnar Tourism, Earth Bloom & Onam Pookalam repositories.',
         );
         break;
       case 'cafe_food':
-        this.renderRepoBucket(
+        this.renderPlaceRepoList(
           gh,
           'cafeFood',
-          'Hoshiko Web, Food-Order UI, EmojiStories & House-Price ML Predictor'
+          'HOSHIKO & BYTE CAFÉ WEB PROJECTS',
+          'Hoshiko Web, Hoshiko-CORP, Food-Order UI & EmojiStories (Team_Protein).',
         );
         break;
-      case 'space_vision':
-        this.renderRepoBucket(
+      case 'house_price_ml':
+        this.renderPlaceRepoList(
           gh,
-          'spaceVision',
-          'LoopTroop NASA Space Apps 2025, VisionSafe AI Road Safety & VisionAid Safety Agent'
+          'housePrice',
+          'HOUSE-PRICE ML & GITHUB SIGN',
+          'House-Price Flask Magic predictor & Price-Predictor ML repositories.',
+          { showSwitchGithub: true }
+        );
+        break;
+      case 'nasa_space':
+        this.renderPlaceRepoList(
+          gh,
+          'nasaSpace',
+          'NASA SPACE OBSERVATORY',
+          'LoopTroop NASA Space Apps 2025 & NASA Space visualization repositories.',
+        );
+        break;
+      case 'visionsafe_ave':
+        this.renderPlaceRepoList(
+          gh,
+          'visionSafe',
+          'VISIONSAFE AI ROAD & SAFETY SYSTEMS',
+          'VisionSafeAIRoadAssistant, VisionAidAISafetygent & CrackWise AI repositories.',
+        );
+        break;
+      case 'innovation_tower':
+        this.renderPlaceRepoList(
+          gh,
+          'innovationTower',
+          'GITHUB INNOVATION TOWER — FEATURED REPOS',
+          '3D Portfolio Source (Portfolio_mohilc), MeiyonPersonalAI, AgenticEmail & flagship builds.',
+          { showBrowseAll: true }
         );
         break;
       case 'environment_panel':
@@ -200,8 +247,8 @@ export class InteractiveDrawer {
       case 'world_passport':
         this.renderPassportGuide(state);
         break;
-      case 'resume_showcase':
-        this.renderResumeShowcase(gh);
+      case 'resume_center':
+        this.renderResumeCenter(gh, state);
         break;
       default:
         this.bodyEl.innerHTML = `<p>Interactive trigger: ${escapeHtml(this.activeTrigger.title)}</p>`;
@@ -246,7 +293,6 @@ export class InteractiveDrawer {
               filtered.length === 0
                 ? '<p class="hint-text">No matching repositories.</p>'
                 : filtered
-                    .slice(0, 24)
                     .map((r) => {
                       const dotColor = LANGUAGE_COLORS[r.language] || LANGUAGE_COLORS.Default;
                       const isSel = selectedRepo && selectedRepo.name === r.name;
@@ -483,26 +529,38 @@ export class InteractiveDrawer {
     renderChannel();
   }
 
-  renderDroneLab(gh) {
-    const aiRepos = categorizeRepos(gh.repos).aiHardware.slice(0, 4);
+  renderDroneLab(gh, placeKey = 'droneWorkbench') {
+    const aiRepos = resolvePlaceRepos(gh.repos, placeKey, gh.username).slice(0, 4);
+    const titleText =
+      placeKey === 'roverArena'
+        ? 'RESCUE ROVER, CRACKWISE AI & UAV REPOS'
+        : 'AI, COMPUTER VISION & UAV LAB REPOS';
     this.bodyEl.innerHTML = `
       <div class="lab-split">
         <div class="lab-repos">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <h3>AI, COMPUTER VISION & UAV REPOS</h3>
+            <h3>${titleText}</h3>
             <button class="pixel-btn accent small" id="btn-launch-3d-drone">🛸 FLY 3D LAB DRONE</button>
           </div>
           <div class="chip-grid">
             ${aiRepos
               .map(
                 (r) => `
-              <a class="repo-card" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">
+              <div class="repo-card">
                 <div class="repo-card-top">
                   <strong>${escapeHtml(r.name)}</strong>
                   <span class="pixel-badge small">${escapeHtml(r.language || 'AI')}</span>
                 </div>
                 <p>${escapeHtml(r.description || 'AI / Hardware system')}</p>
-              </a>
+                <div class="detail-actions" style="margin-top:8px">
+                  <a class="pixel-btn accent small" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+                  ${
+                    r.homepage
+                      ? `<a class="pixel-btn small" href="${escapeHtml(r.homepage)}" target="_blank" rel="noopener noreferrer">LIVE DEMO ↗</a>`
+                      : ''
+                  }
+                </div>
+              </div>
             `
               )
               .join('')}
@@ -581,48 +639,17 @@ export class InteractiveDrawer {
     });
   }
 
-  renderHackathons(gh) {
-    const hacks = categorizeRepos(gh.repos).hackathons;
+  renderPlaceRepoList(gh, placeKey, heading, subtitle, opts = {}) {
+    const items = resolvePlaceRepos(gh.repos, placeKey, gh.username);
     this.bodyEl.innerHTML = `
       <div class="hack-panel">
-        <p class="hint-text">Hackathon prototypes, NASA Space Apps builds, and community automation bots.</p>
-        <div class="chip-grid">
-          ${hacks
-            .map(
-              (r) => `
-            <a class="repo-card" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">
-              <div class="repo-card-top">
-                <strong>🏆 ${escapeHtml(r.name)}</strong>
-                <span class="pixel-badge small">${escapeHtml(r.language || 'Project')}</span>
-              </div>
-              <p>${escapeHtml(r.description || 'Featured hackathon & technical build.')}</p>
-            </a>
-          `
-            )
-            .join('')}
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;color:var(--gold);font-size:13px;">${escapeHtml(heading)}</h3>
+          <div class="detail-actions">
+            ${opts.showBrowseAll ? `<button class="pixel-btn accent small" id="place-browse-all">EXPLORE ALL ${gh.repos.length} REPOS</button>` : ''}
+            ${opts.showSwitchGithub ? `<button class="pixel-btn small" id="place-switch-gh">⚙ SWITCH GITHUB USER</button>` : ''}
+          </div>
         </div>
-        <div class="synth-bar">
-          <span>8-BIT TROPHY SYNTH:</span>
-          ${[261.6, 329.6, 392.0, 523.2, 659.2]
-            .map(
-              (freq, i) => `<button class="pixel-btn small" data-note="${freq}">NOTE ${i + 1}</button>`
-            )
-            .join('')}
-        </div>
-      </div>
-    `;
-
-    this.bodyEl.querySelectorAll('[data-note]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        soundService.playTone(Number(btn.dataset.note), 0.16, 'square', 0.05);
-      });
-    });
-  }
-
-  renderRepoBucket(gh, bucketKey, subtitle) {
-    const items = categorizeRepos(gh.repos)[bucketKey] || [];
-    this.bodyEl.innerHTML = `
-      <div class="hack-panel">
         <p class="hint-text">${escapeHtml(subtitle)}</p>
         <div class="chip-grid">
           ${items
@@ -631,11 +658,11 @@ export class InteractiveDrawer {
             <div class="repo-card">
               <div class="repo-card-top">
                 <strong>${escapeHtml(r.name)}</strong>
-                <span class="pixel-badge small">${escapeHtml(r.language || 'Web')}</span>
+                <span class="pixel-badge small">${escapeHtml(r.language || 'Code')}</span>
               </div>
               <p>${escapeHtml(r.description || 'Repository in @' + gh.username)}</p>
               <div class="detail-actions" style="margin-top:8px">
-                <a class="pixel-btn accent small" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+                <a class="pixel-btn accent small" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">GITHUB REPO ↗</a>
                 ${
                   r.homepage
                     ? `<a class="pixel-btn small" href="${escapeHtml(r.homepage)}" target="_blank" rel="noopener noreferrer">LIVE DEMO ↗</a>`
@@ -647,8 +674,37 @@ export class InteractiveDrawer {
             )
             .join('')}
         </div>
+        ${
+          opts.withSynth
+            ? `<div class="synth-bar">
+                <span>8-BIT TROPHY SYNTH:</span>
+                ${[261.6, 329.6, 392.0, 523.2, 659.2]
+                  .map((freq, i) => `<button class="pixel-btn small" data-note="${freq}">NOTE ${i + 1}</button>`)
+                  .join('')}
+              </div>`
+            : ''
+        }
       </div>
     `;
+
+    this.bodyEl.querySelector('#place-browse-all')?.addEventListener('click', () => {
+      this.open({
+        id: 'quick-repos',
+        roomId: 'study',
+        title: 'ALL GITHUB REPOSITORIES',
+        kind: 'github_repos',
+        markerPos: [0, 1.5, 0],
+      });
+    });
+    this.bodyEl.querySelector('#place-switch-gh')?.addEventListener('click', () => {
+      this.close();
+      this.githubModal.open();
+    });
+    this.bodyEl.querySelectorAll('[data-note]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        soundService.playTone(Number(btn.dataset.note), 0.16, 'square', 0.05);
+      });
+    });
   }
 
   renderEnvironmentPanel(env) {
@@ -920,14 +976,21 @@ export class InteractiveDrawer {
         </div>
         <div class="detail-actions">
           <a class="pixel-btn accent small" href="${escapeHtml(linkedin)}" target="_blank" rel="noopener noreferrer">CONNECT ON LINKEDIN ↗</a>
-          <button class="pixel-btn small" id="li-open-resume">⭐ SKILLS & RESUME BRIEF</button>
+          <button class="pixel-btn small" id="li-visit-resume">📄 VISIT SEPARATE RESUME PAVILION</button>
           <button class="pixel-btn small" id="li-open-call">📞 OPEN CALLING STATION</button>
         </div>
       </div>
     `;
 
-    this.bodyEl.querySelector('#li-open-resume').addEventListener('click', () => {
-      this.renderResumeShowcase(this.store.getState().github);
+    this.bodyEl.querySelector('#li-visit-resume').addEventListener('click', () => {
+      this.onTeleportRoom?.('resume-office');
+      this.open({
+        id: 'resume-center',
+        roomId: 'resume-office',
+        title: 'RESUME & CV PAVILION',
+        kind: 'resume_center',
+        markerPos: [52.0, 4.2, 39.5],
+      });
     });
     this.bodyEl.querySelector('#li-open-call').addEventListener('click', () => {
       this.renderCallingStation(this.store.getState().github);
@@ -1090,70 +1153,188 @@ export class InteractiveDrawer {
     });
   }
 
-  renderResumeShowcase(gh) {
+  renderResumeCenter(gh, state) {
     const p = gh.profile || {};
+    const resume = state?.resume || {};
     const email = gh.socialLinks?.email || 'mohilc24@gmail.com';
     const linkedin = gh.socialLinks?.linkedin || 'https://www.linkedin.com/in/mohil-c-469955292';
     const topLangs = computeLanguageStats(gh.repos).slice(0, 6);
-    const summaryText = `MOHIL C — CSE-AI Undergraduate | AI/Computer Vision (YOLOv8, CrackWise AI, AgriVision AI, VisionSafe AI), UAV & ESP32 Robotics (RescueRover), Full-Stack Web (React, Three.js, Flask). Contact: ${email} | GitHub: https://github.com/${gh.username}`;
+
+    // Build exact verified flagship repositories from all Mohilc domains
+    const coreKeys = [
+      'droneWorkbench',
+      'roverArena',
+      'agriFarm',
+      'visionSafe',
+      'nasaSpace',
+      'housePrice',
+      'cafeFood',
+      'munnarHills',
+      'innovationTower',
+    ];
+    const seen = new Set();
+    const featuredRepos = [];
+    for (const k of coreKeys) {
+      for (const r of resolvePlaceRepos(gh.repos, k, gh.username)) {
+        const key = r.name.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          featuredRepos.push(r);
+          break;
+        }
+      }
+    }
+
+    const defaultResumeText = `MOHIL C — B.Tech CSE (Artificial Intelligence)
+Email: ${email} | GitHub: https://github.com/${gh.username} | LinkedIn: ${linkedin}
+
+CAREER SUMMARY
+Computer Science & Artificial Intelligence undergraduate passionate about Computer Vision (YOLOv8, OpenCV), UAV & Embedded Robotics (ESP32, ESP32-CAM), and Full-Stack Web Applications (Python, Flask, JavaScript, TypeScript, Three.js).
+
+CORE PROJECTS (VERIFIED REPOSITORIES)
+${featuredRepos.map((r) => `- ${r.name}: ${r.html_url}${r.homepage ? ' (Live: ' + r.homepage + ')' : ''}`).join('\n')}`;
+
+    const hasPdf = Boolean(resume.fileDataUrl && resume.fileDataUrl.startsWith('data:application/pdf'));
+    const displayText = resume.rawText || defaultResumeText;
 
     this.bodyEl.innerHTML = `
       <div class="bio-panel">
         <div class="bio-header">
           <img class="pixel-avatar-img" src="${escapeHtml(p.avatar_url || 'https://avatars.githubusercontent.com/u/176016365?v=4')}" referrerpolicy="no-referrer" alt="${escapeHtml(p.name || 'Mohil C')}" />
           <div>
-            <h3>⭐ MOHIL C — DEVELOPER RESUME &amp; SKILLS</h3>
-            <p class="bio-handle">B.Tech CSE (Artificial Intelligence) · @${escapeHtml(gh.username)} · ${gh.repos.length} Repositories</p>
+            <h3>📄 ${escapeHtml(p.name || 'MOHIL C')} — DEDICATED RESUME &amp; CV PAVILION</h3>
+            <p class="bio-handle">Separate Resume Building · B.Tech CSE-AI · @${escapeHtml(gh.username)}</p>
             <div class="meta-pills">
               ${topLangs.map((l) => `<span class="pixel-badge small">${escapeHtml(l.language)} (${l.count})</span>`).join('')}
             </div>
           </div>
         </div>
 
-        <div class="chip-grid">
-          <div class="repo-card">
-            <strong>🤖 AI &amp; COMPUTER VISION</strong>
-            <p>CrackWise AI (UAV structural crack detection), VisionSafe AI (real-time road hazard detection), AgriVision AI (crop disease &amp; health).</p>
+        <div class="info-banner" style="padding:12px;background:#0f172a;border:2px solid var(--gold);">
+          <strong>📤 UPLOAD OR PASTE YOUR OWN RESUME (PDF / TXT / MD)</strong>
+          <p class="hint-text" style="margin-top:4px;">
+            Attach your PDF/Text resume right here to preview &amp; offer downloads in your browser — or paste your resume in chat so we bake it into the repository permanently!
+          </p>
+          <div class="detail-actions" style="margin-top:8px;align-items:center;">
+            <input id="resume-file-input" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" class="pixel-input" style="max-width:340px;" />
+            ${
+              resume.fileDataUrl
+                ? `<a class="pixel-btn accent small" href="${escapeHtml(resume.fileDataUrl)}" download="${escapeHtml(resume.fileName || 'MohilC_Resume.pdf')}">⬇ DOWNLOAD ${escapeHtml(resume.fileName || 'RESUME')}</a>`
+                : ''
+            }
+            ${
+              resume.fileName || resume.rawText
+                ? `<button class="pixel-btn danger small" id="resume-reset-btn">↻ CLEAR UPLOAD</button>`
+                : ''
+            }
           </div>
-          <div class="repo-card">
-            <strong>🚁 UAV &amp; EMBEDDED ROBOTICS</strong>
-            <p>RescueRover ESP32-CAM disaster rover, autonomous telemetry pipelines, multi-sensor edge deployment.</p>
+        </div>
+
+        ${
+          hasPdf
+            ? `<div class="tv-screen-frame" style="height:360px;">
+                 <iframe src="${escapeHtml(resume.fileDataUrl)}" title="Uploaded Resume PDF" style="width:100%;height:100%;border:0;"></iframe>
+               </div>`
+            : ''
+        }
+
+        <div class="custom-group">
+          <label for="resume-raw-input">RESUME TEXT / CV PREVIEW (EDITABLE &amp; SAVED LOCALLY)</label>
+          <textarea id="resume-raw-input" class="pixel-input" rows="7" style="font-size:12px;line-height:1.45;">${escapeHtml(displayText)}</textarea>
+          <div class="detail-actions">
+            <button class="pixel-btn accent small" id="resume-save-text">💾 SAVE RESUME TEXT</button>
+            <button class="pixel-btn small" id="resume-copy-brief">📋 COPY RESUME</button>
+            <span class="hint-text" id="resume-copy-msg"></span>
           </div>
-          <div class="repo-card">
-            <strong>🌐 FULL-STACK &amp; 3D WEB</strong>
-            <p>Interactive Three.js 3D world portfolio, Hoshiko Web, House-Price Flask ML predictor, Munnar &amp; Pookalam apps.</p>
-          </div>
-          <div class="repo-card">
-            <strong>🏆 HACKATHONS &amp; COMMUNITY</strong>
-            <p>NASA Space Apps Challenge 2025 (LoopTroop), HackSphere 3.0, TinkerHub &amp; FOSS MBCCET automation bots.</p>
+        </div>
+
+        <div>
+          <div class="map-dir-title">VERIFIED PORTFOLIO REPOSITORIES (${featuredRepos.length} EXACT LINKS)</div>
+          <div class="chip-grid">
+            ${featuredRepos
+              .map(
+                (r) => `
+              <div class="repo-card">
+                <div class="repo-card-top">
+                  <strong>${escapeHtml(r.name)}</strong>
+                  <span class="pixel-badge small">${escapeHtml(r.language || 'Code')}</span>
+                </div>
+                <p>${escapeHtml(r.description || `Official repository at github.com/${gh.username}/${r.name}`)}</p>
+                <div class="detail-actions" style="margin-top:8px">
+                  <a class="pixel-btn accent small" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">GITHUB REPO ↗</a>
+                  ${
+                    r.homepage
+                      ? `<a class="pixel-btn small" href="${escapeHtml(r.homepage)}" target="_blank" rel="noopener noreferrer">LIVE DEMO ↗</a>`
+                      : ''
+                  }
+                </div>
+              </div>
+            `
+              )
+              .join('')}
           </div>
         </div>
 
         <div class="detail-actions">
-          <button class="pixel-btn accent small" id="resume-copy-brief">📋 COPY RESUME SUMMARY</button>
-          <span class="hint-text" id="resume-copy-msg"></span>
           <a class="pixel-btn small" href="${escapeHtml(linkedin)}" target="_blank" rel="noopener noreferrer">LINKEDIN ↗</a>
           <button class="pixel-btn small" id="resume-open-repos">📚 ALL ${gh.repos.length} REPOS</button>
-          <button class="pixel-btn small" id="resume-open-call">📞 CONTACT</button>
+          <button class="pixel-btn small" id="resume-open-call">📞 CONTACT STATION</button>
         </div>
       </div>
     `;
 
-    this.bodyEl.querySelector('#resume-copy-brief').addEventListener('click', async () => {
-      const msgEl = this.bodyEl.querySelector('#resume-copy-msg');
-      try {
-        await navigator.clipboard.writeText(summaryText);
-        msgEl.textContent = 'Copied to clipboard!';
-        soundService.playCollect();
-      } catch {
-        msgEl.textContent = summaryText;
+    const msgEl = this.bodyEl.querySelector('#resume-copy-msg');
+    const fileInput = this.bodyEl.querySelector('#resume-file-input');
+    const rawArea = this.bodyEl.querySelector('#resume-raw-input');
+
+    fileInput?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          this.store.updateResume({ fileName: file.name, fileDataUrl: String(reader.result || '') });
+          soundService.playCollect();
+          this.render();
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = () => {
+          this.store.updateResume({ fileName: file.name, rawText: String(reader.result || ''), fileDataUrl: '' });
+          soundService.playCollect();
+          this.render();
+        };
+        reader.readAsText(file);
       }
     });
 
-    this.bodyEl.querySelector('#resume-open-repos').addEventListener('click', () => {
+    this.bodyEl.querySelector('#resume-save-text')?.addEventListener('click', () => {
+      this.store.updateResume({ rawText: rawArea.value });
+      soundService.playCollect();
+      if (msgEl) msgEl.textContent = 'Saved Resume text!';
+    });
+
+    this.bodyEl.querySelector('#resume-reset-btn')?.addEventListener('click', () => {
+      this.store.resetResume();
+      soundService.playClose();
+      this.render();
+    });
+
+    this.bodyEl.querySelector('#resume-copy-brief')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(rawArea.value);
+        if (msgEl) msgEl.textContent = 'Copied Resume to clipboard!';
+        soundService.playCollect();
+      } catch {
+        if (msgEl) msgEl.textContent = 'Select text above to copy.';
+      }
+    });
+
+    this.bodyEl.querySelector('#resume-open-repos')?.addEventListener('click', () => {
       this.open({ id: 'quick-repos', roomId: 'study', title: 'ALL GITHUB REPOSITORIES', kind: 'github_repos', markerPos: [0, 1.5, 0] });
     });
-    this.bodyEl.querySelector('#resume-open-call').addEventListener('click', () => {
+    this.bodyEl.querySelector('#resume-open-call')?.addEventListener('click', () => {
       this.renderCallingStation(this.store.getState().github);
     });
   }

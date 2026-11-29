@@ -311,7 +311,7 @@ export class WorldMap {
     mapRect(-23.5, 44.5, 3.8, 3.8, '#f43f5e'); // Rocket
     mapRect(-52, 44, 11, 11, '#94a3b8');
     mapRect(32, 45, 12, 12, '#0284c7'); // GitHub Innovation Tower
-    mapRect(52, 46, 11, 11, '#94a3b8');
+    mapRect(52, 46, 12, 12, '#eab308'); // Standalone Resume & CV Pavilion
 
     // Live Traffic Vehicles
     for (const c of cars) {

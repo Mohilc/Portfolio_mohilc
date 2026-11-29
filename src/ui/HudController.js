@@ -13,6 +13,7 @@ export class HudController {
       onToggleLock,
       onOpenTrigger,
       onOpenProjects,
+      onOpenResume,
       onOpenPassport,
       onOpenGuide,
       onOpenContact,
@@ -35,6 +36,7 @@ export class HudController {
     this.onToggleLock = onToggleLock;
     this.onOpenTrigger = onOpenTrigger;
     this.onOpenProjects = onOpenProjects;
+    this.onOpenResume = onOpenResume;
     this.onOpenPassport = onOpenPassport;
     this.onOpenGuide = onOpenGuide;
     this.onOpenContact = onOpenContact;
@@ -64,6 +66,7 @@ export class HudController {
       mobileDroneBtn: document.getElementById('btn-drone-mode-mobile'),
       mobileMapBtn: document.getElementById('btn-map-modal-mobile'),
       projectsBtn: document.getElementById('btn-projects-modal'),
+      resumeBtn: document.getElementById('btn-resume-modal'),
       passportBtn: document.getElementById('btn-passport-modal'),
       guideBtn: document.getElementById('btn-guide-modal'),
       mapBtn: document.getElementById('btn-map-modal'),
@@ -134,6 +137,10 @@ export class HudController {
     this.els.projectsBtn.addEventListener('click', () => {
       this.els.menuPanel?.classList.remove('open');
       this.onOpenProjects();
+    });
+    this.els.resumeBtn?.addEventListener('click', () => {
+      this.els.menuPanel?.classList.remove('open');
+      this.onOpenResume?.();
     });
     this.els.passportBtn?.addEventListener('click', () => {
       this.els.menuPanel?.classList.remove('open');

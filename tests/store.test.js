@@ -55,4 +55,19 @@ describe('Portfolio Store', () => {
     store2.resetTourSteps();
     expect(store2.getState().world.tourCompletedSteps).toEqual([]);
   });
+
+  it('persists and resets uploaded/pasted Resume details across reloads', () => {
+    const storage = createMemoryStorage();
+    const store1 = createPortfolioStore({ storage });
+
+    store1.updateResume({ fileName: 'Mohil_Resume.pdf', rawText: 'B.Tech CSE-AI Resume Content' });
+    expect(store1.getState().resume.fileName).toBe('Mohil_Resume.pdf');
+
+    const store2 = createPortfolioStore({ storage });
+    expect(store2.getState().resume.fileName).toBe('Mohil_Resume.pdf');
+    expect(store2.getState().resume.rawText).toBe('B.Tech CSE-AI Resume Content');
+
+    store2.resetResume();
+    expect(store2.getState().resume.fileName).toBe('');
+  });
 });

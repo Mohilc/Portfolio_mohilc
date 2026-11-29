@@ -59,6 +59,13 @@ export const TOUR_STEPS = [
     triggerId: 'munnar-overlook',
     roomId: 'meadow',
   },
+  {
+    id: 'step-resume',
+    title: 'Resume & CV Pavilion',
+    desc: 'Visit the separate Resume Office in SE Downtown to view or upload CV.',
+    triggerId: 'resume-center',
+    roomId: 'resume-office',
+  },
 ];
 
 /**

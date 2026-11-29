@@ -190,15 +190,20 @@ export class CityBuilder {
     this.pushBox(this.shadowGeos, 11.0, 12.5, 11.0, TILES.BUILDING_CONCRETE, -52, 6.25, 44.0);
     this.pushBox(this.shadowGeos, 11.6, 0.8, 11.6, TILES.ROOF_SHINGLE, -52, 12.9, 44.0);
 
-    // East Downtown: GitHub Innovation Tower (32, 45) + Co-Working Office (52, 46)
+    // East Downtown: GitHub Innovation Tower (32, 45) + Standalone Resume & CV Pavilion (52, 46)
     this.pushBox(this.groundGeos, 28.0, 0.2, 26.0, TILES.SIDEWALK_CURB, 42, -0.01, 44.0);
     this.pushBox(this.shadowGeos, 12.0, 22.0, 12.0, TILES.BUILDING_GLASS, 32, 11.0, 45.0);
     this.pushBox(this.shadowGeos, 8.0, 3.2, 8.0, TILES.BUILDING_GLASS, 32, 23.6, 45.0);
     this.pushBox(this.shadowGeos, 0.6, 5.5, 0.6, TILES.LANTERN_GLOW, 32, 27.5, 45.0);
     this.pushBox(this.shadowGeos, 6.4, 1.6, 0.35, TILES.SIGN_TECH_HUB, 32, 4.2, 38.9);
 
-    this.pushBox(this.shadowGeos, 11.0, 14.0, 11.0, TILES.BUILDING_CONCRETE, 52, 7.0, 46.0);
-    this.pushBox(this.shadowGeos, 8.5, 1.5, 8.5, TILES.METAL_DARK, 52, 14.75, 46.0);
+    // Separate Standalone Resume & CV Pavilion Lot (52, 46) with Gold Pillars & Glass Lobby
+    this.pushBox(this.groundGeos, 18.0, 0.24, 18.0, TILES.STONE_PATH, 52, 0.01, 44.5);
+    this.pushBox(this.shadowGeos, 11.0, 10.5, 11.0, TILES.WALL_CREAM, 52, 5.25, 46.0);
+    this.pushBox(this.shadowGeos, 11.8, 1.0, 11.8, TILES.TROPHY_GOLD, 52, 11.0, 46.0);
+    this.pushBox(this.shadowGeos, 4.8, 3.4, 0.4, TILES.BUILDING_GLASS, 52, 1.7, 40.45);
+    this.pushBox(this.shadowGeos, 0.5, 3.8, 0.5, TILES.TROPHY_GOLD, 49.2, 1.9, 40.2);
+    this.pushBox(this.shadowGeos, 0.5, 3.8, 0.5, TILES.TROPHY_GOLD, 54.8, 1.9, 40.2);
   }
 
   buildNorthMunnarTeaHills() {
@@ -693,25 +698,18 @@ export class CityBuilder {
     kiosk.add(kBase, kScreen);
     this.root.add(kiosk);
 
-    // 5. Mohil C Resume & Showcase Stage at South Plaza (0.0, 48.8)
-    const stage = new THREE.Group();
-    stage.position.set(0.0, 0, 48.8);
-    const platform = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.36, 1.4), steelMat);
-    platform.position.y = 0.18;
-    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.2, 0.28), taxiYellowMat);
-    p1.position.set(-1.5, 1.3, 0);
-    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.2, 0.28), taxiYellowMat);
-    p2.position.set(1.5, 1.3, 0);
-    const showcaseSign = this.createSignBoardMesh('MOHIL C RESUME', 'SKILLS · CASE STUDIES', '#facc15', '#172554', 3.8, 1.06);
-    showcaseSign.position.set(0, 2.35, 0);
-    stage.add(platform, p1, p2, showcaseSign);
-    this.root.add(stage);
+    // 5. Dedicated Standalone Resume & CV Pavilion Signs at (52.0, 46.0)
+    const resumeFacade = this.createSignBoardMesh('RESUME & CV HALL', 'UPLOAD OR VIEW PDF [E]', '#facc15', '#172554', 4.6, 1.2);
+    resumeFacade.position.set(52.0, 4.3, 40.3);
+    const resumeRoofSign = this.createSignBoardMesh('MOHIL C RESUME', 'SEPARATE CAREER OFFICE', '#ffffff', '#0f172a', 5.2, 1.1);
+    resumeRoofSign.position.set(52.0, 12.1, 40.3);
+    this.root.add(resumeFacade, resumeRoofSign);
 
     // 6. Road Directional Wayfinding Signposts along VisionSafe Ave
     const wayposts = [
       { title: '<- AGRI FARM | PARK', sub: 'HOUSE NORTH ^', x: -24.5, z: 19.2, color: '#4ade80' },
-      { title: 'CAFE & ROVER ->', sub: 'PLAZA & NASA v', x: 24.5, z: 19.2, color: '#38bdf8' },
-      { title: 'v DOWNTOWN PLAZA', sub: 'GITHUB · LINKEDIN', x: 0.0, z: 30.2, color: '#facc15' },
+      { title: 'CAFE & RESUME HALL ->', sub: 'PLAZA & NASA v', x: 24.5, z: 19.2, color: '#38bdf8' },
+      { title: 'v PLAZA · GITHUB', sub: 'EAST: RESUME HALL ->', x: 0.0, z: 30.2, color: '#facc15' },
     ];
     for (const wp of wayposts) {
       const board = this.createSignBoardMesh(wp.title, wp.sub, wp.color, '#090d16', 3.2, 0.86);

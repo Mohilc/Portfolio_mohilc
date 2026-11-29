@@ -1,5 +1,29 @@
-const GITHUB_CACHE_PREFIX = 'mohilc_gh_cache_v3_';
+const GITHUB_CACHE_PREFIX = 'mohilc_gh_cache_v4_';
 const CACHE_TTL_MS = 15 * 60 * 1000;
+
+export const PLACE_REPO_SLUGS = {
+  roverArena: ['resucerovermain', 'crackwise-ai', 'VisionSafeAIRoadAssistant', 'miniprojectmain'],
+  droneWorkbench: ['crackwise-ai', 'meiyonpersonalai', 'resucerovermain', 'chatbotgemini', 'deeplearning'],
+  agriFarm: ['AgriVision-AI-Crop-Damage-Intelligence-Farmer-Assistant', 'earth-bloom-web', 'python'],
+  munnarHills: ['munnar', 'munnarproject', 'earth-bloom-web', 'mohil-c-mbc-pookalam-24'],
+  cafeFood: ['Hoshiko', 'Hoshiko-CORP', 'food-order', 'Team_Protein'],
+  housePrice: ['house-price-flask-magic', 'Price-Predictor-', 'ml-project'],
+  nasaSpace: ['looptroopnasa2025', 'nasa-project'],
+  visionSafe: ['VisionSafeAIRoadAssistant', 'VisionAidAISafetygent', 'crackwise-ai'],
+  innovationTower: ['Portfolio_mohilc', 'meiyonpersonalai', 'agenticemail', 'professional', 'elrics-task', 'cynexai'],
+  hackathons: [
+    '-HackSphere3.0hackathon',
+    'looptroopnasa2025',
+    'fossmbccet_bot',
+    'tink-her-hack-temp',
+    'tinkerhub',
+    'UselessProjectmbccet',
+    'uselesss7',
+    'uselessprjct1',
+    'desginhack',
+    'hack',
+  ],
+};
 
 /**
  * Curated snapshot fallback derived from Mohilc's public GitHub profile & repositories
@@ -314,6 +338,78 @@ Turning ideas into working projects — from AI-powered computer vision systems 
       pushed_at: '2024-09-16T15:26:36Z',
       topics: ['food', 'web'],
     },
+    {
+      name: 'Price-Predictor-',
+      full_name: 'Mohilc/Price-Predictor-',
+      description: 'House price prediction web frontend & calculator.',
+      language: 'HTML',
+      stargazers_count: 0,
+      forks_count: 0,
+      homepage: '',
+      html_url: 'https://github.com/Mohilc/Price-Predictor-',
+      pushed_at: '2025-06-12T10:00:00Z',
+      topics: ['ml', 'price-predictor'],
+    },
+    {
+      name: 'Hoshiko-CORP',
+      full_name: 'Mohilc/Hoshiko-CORP',
+      description: 'Hoshiko Corp digital web showcase concept.',
+      language: 'HTML',
+      stargazers_count: 0,
+      forks_count: 0,
+      homepage: '',
+      html_url: 'https://github.com/Mohilc/Hoshiko-CORP',
+      pushed_at: '2024-10-05T12:00:00Z',
+      topics: ['hoshiko', 'web'],
+    },
+    {
+      name: 'munnarproject',
+      full_name: 'Mohilc/munnarproject',
+      description: 'Munnar travel & eco tourism web project.',
+      language: 'HTML',
+      stargazers_count: 0,
+      forks_count: 0,
+      homepage: '',
+      html_url: 'https://github.com/Mohilc/munnarproject',
+      pushed_at: '2025-01-20T12:00:00Z',
+      topics: ['munnar', 'web'],
+    },
+    {
+      name: 'deeplearning',
+      full_name: 'Mohilc/deeplearning',
+      description: 'Deep learning notebooks & neural experiments.',
+      language: 'Jupyter Notebook',
+      stargazers_count: 0,
+      forks_count: 0,
+      homepage: '',
+      html_url: 'https://github.com/Mohilc/deeplearning',
+      pushed_at: '2025-05-01T12:00:00Z',
+      topics: ['deep-learning', 'ai'],
+    },
+    {
+      name: 'ml-project',
+      full_name: 'Mohilc/ml-project',
+      description: 'Machine learning workflows in Jupyter Notebook.',
+      language: 'Jupyter Notebook',
+      stargazers_count: 0,
+      forks_count: 0,
+      homepage: '',
+      html_url: 'https://github.com/Mohilc/ml-project',
+      pushed_at: '2025-05-01T12:00:00Z',
+      topics: ['ml', 'python'],
+    },
+    {
+      name: 'professional',
+      full_name: 'Mohilc/professional',
+      description: 'Professional TypeScript web showcase.',
+      language: 'TypeScript',
+      stargazers_count: 0,
+      forks_count: 0,
+      homepage: '',
+      html_url: 'https://github.com/Mohilc/professional',
+      pushed_at: '2025-06-01T12:00:00Z',
+      topics: ['web', 'typescript'],
+    },
   ],
   events: [
     { type: 'PushEvent', repo: { name: 'Mohilc/Portfolio_mohilc' }, created_at: '2026-11-27T16:36:55Z' },
@@ -351,6 +447,46 @@ export function decodeBase64Utf8(base64Str) {
   return Buffer.from(clean, 'base64').toString('utf-8');
 }
 
+export function resolvePlaceRepos(repos, placeKey, username = 'Mohilc') {
+  const slugs = PLACE_REPO_SLUGS[placeKey] || [];
+  const sourceList = Array.isArray(repos) ? repos : [];
+  const snapshotMap = new Map(
+    MOHILC_FALLBACK_SNAPSHOT.repos.map((r) => [r.name.toLowerCase(), r])
+  );
+  const liveMap = new Map(sourceList.map((r) => [r.name.toLowerCase(), r]));
+  const isMohilc = (username || 'Mohilc').toLowerCase() === 'mohilc';
+
+  const resolved = [];
+  for (const slug of slugs) {
+    const key = slug.toLowerCase();
+    const live = liveMap.get(key);
+    const curated = snapshotMap.get(key);
+    if (live) {
+      resolved.push({
+        ...live,
+        description: live.description || curated?.description || `Repository at github.com/${username}/${live.name}`,
+        homepage: live.homepage || (isMohilc ? curated?.homepage || '' : ''),
+      });
+    } else if (isMohilc && curated) {
+      resolved.push(curated);
+    } else if (isMohilc) {
+      resolved.push({
+        name: slug,
+        full_name: `Mohilc/${slug}`,
+        description: `Official Mohilc GitHub repository: ${slug}`,
+        language: 'Code',
+        stargazers_count: 0,
+        forks_count: 0,
+        homepage: '',
+        html_url: `https://github.com/Mohilc/${slug}`,
+        pushed_at: '',
+        topics: [],
+      });
+    }
+  }
+  return resolved.length ? resolved : sourceList.slice(0, 4);
+}
+
 export function categorizeRepos(repos) {
   const aiHardware = [];
   const webMedia = [];
@@ -365,7 +501,7 @@ export function categorizeRepos(repos) {
     if (
       repo.language === 'Python' ||
       repo.language === 'Jupyter Notebook' ||
-      /ai|ml|vision|yolo|drone|uav|rover|crack|agri|bot|deep|esp32|gemini/.test(haystack)
+      /(^|[-_])(ai|ml|vision|yolo|drone|uav|rover|crack|agri|bot|deep|esp32|gemini)|resuce|chatbot/.test(haystack)
     ) {
       aiHardware.push(repo);
     }
@@ -483,7 +619,22 @@ export async function loadGithubPortfolio(username = 'Mohilc', featuredRepo = nu
       email: profile.email || (isMohilc ? MOHILC_FALLBACK_SNAPSHOT.socialLinks.email : ''),
     };
 
-    const sortedRepos = [...repos].sort((a, b) => {
+    const curatedBySlug = isMohilc
+      ? new Map(MOHILC_FALLBACK_SNAPSHOT.repos.map((r) => [r.name.toLowerCase(), r]))
+      : null;
+
+    const enrichedRepos = repos.map((repo) => {
+      const curated = curatedBySlug?.get((repo.name || '').toLowerCase());
+      if (!curated) return repo;
+      return {
+        ...repo,
+        description: repo.description || curated.description || '',
+        homepage: repo.homepage || curated.homepage || '',
+        topics: Array.isArray(repo.topics) && repo.topics.length ? repo.topics : curated.topics || [],
+      };
+    });
+
+    const sortedRepos = [...enrichedRepos].sort((a, b) => {
       if ((b.stargazers_count || 0) !== (a.stargazers_count || 0)) {
         return (b.stargazers_count || 0) - (a.stargazers_count || 0);
       }

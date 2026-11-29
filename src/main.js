@@ -233,6 +233,23 @@ function openPassportModal() {
   });
 }
 
+function openResumeOffice() {
+  teleportToRoom('resume-office');
+  cameraRig.unlock();
+  tourGuide.markTriggerVisited('resume-center');
+  if (store.markStationVisited('resume-center')) {
+    const n = (store.getState().world.visitedStations || []).length;
+    hud.showToast(`⭐ Stamped "RESUME & CV PAVILION" in Passport! (${n} visited)`);
+  }
+  drawer.open({
+    id: 'resume-center',
+    roomId: 'resume-office',
+    title: 'RESUME & CV PAVILION',
+    kind: 'resume_center',
+    markerPos: [52.0, 4.2, 39.5],
+  });
+}
+
 function dispatchTaxiTo(destination) {
   if (droneController.state.active) toggleDroneMode(false);
   if (drawer.isOpen()) drawer.close();
@@ -349,6 +366,7 @@ const hud = new HudController(store, {
       markerPos: [avatarBuilder.root.position.x, 1.5, avatarBuilder.root.position.z],
     });
   },
+  onOpenResume: () => openResumeOffice(),
   onOpenPassport: () => openPassportModal(),
   onOpenGuide: () => {
     cameraRig.unlock();
@@ -435,7 +453,7 @@ store.subscribe((state, changed) => {
     avatarBuilder.setVisibleForCameraMode(state.environment.cameraMode);
     soundService.setEnabled(state.environment.soundEnabled);
   }
-  if (changed.includes('github') && drawer.isOpen()) {
+  if ((changed.includes('github') || changed.includes('resume')) && drawer.isOpen()) {
     drawer.render();
   }
   hud.sync(state, currentNearbyTrigger);
@@ -525,10 +543,13 @@ window.addEventListener('keydown', (e) => {
     const next = !store.getState().environment.soundEnabled;
     store.updateEnvironment({ soundEnabled: next });
   } else if (e.code.startsWith('Digit')) {
-    const idx = Number(e.code.replace('Digit', '')) - 1;
-    if (ROOMS[idx]) {
+    const room =
+      e.code === 'Digit0'
+        ? ROOMS.find((r) => r.id === 'resume-office')
+        : ROOMS[Number(e.code.replace('Digit', '')) - 1];
+    if (room) {
       soundService.playRoomEnter();
-      teleportToRoom(ROOMS[idx].id);
+      teleportToRoom(room.id);
     }
   }
 });

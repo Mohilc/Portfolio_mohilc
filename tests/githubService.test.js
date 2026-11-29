@@ -4,6 +4,8 @@ import {
   computeLanguageStats,
   decodeBase64Utf8,
   loadGithubPortfolio,
+  MOHILC_FALLBACK_SNAPSHOT,
+  resolvePlaceRepos,
 } from '../src/services/githubService.js';
 
 describe('githubService', () => {
@@ -47,5 +49,26 @@ describe('githubService', () => {
     expect(data.profile.login).toBe('Mohilc');
     expect(data.socialLinks.linkedin).toContain('linkedin.com/in/mohil-c');
     expect(data.repos.length).toBeGreaterThan(5);
+  });
+
+  it('resolves exact Mohilc GitHub repository URLs for every themed place', () => {
+    const repos = MOHILC_FALLBACK_SNAPSHOT.repos;
+
+    const rover = resolvePlaceRepos(repos, 'roverArena', 'Mohilc');
+    expect(rover[0].html_url).toBe('https://github.com/Mohilc/resucerovermain');
+
+    const house = resolvePlaceRepos(repos, 'housePrice', 'Mohilc');
+    expect(house.map((r) => r.name)).toEqual(
+      expect.arrayContaining(['house-price-flask-magic', 'Price-Predictor-'])
+    );
+
+    const nasa = resolvePlaceRepos(repos, 'nasaSpace', 'Mohilc');
+    expect(nasa.map((r) => r.name)).toEqual(['looptroopnasa2025', 'nasa-project']);
+
+    const munnar = resolvePlaceRepos(repos, 'munnarHills', 'Mohilc');
+    expect(munnar.map((r) => r.name)).toEqual(expect.arrayContaining(['munnar', 'munnarproject']));
+
+    const cafe = resolvePlaceRepos(repos, 'cafeFood', 'Mohilc');
+    expect(cafe.map((r) => r.name)).toEqual(expect.arrayContaining(['Hoshiko', 'Hoshiko-CORP', 'food-order', 'Team_Protein']));
   });
 });

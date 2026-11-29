@@ -18,11 +18,19 @@ export const DEFAULT_ENVIRONMENT = {
   cameraMode: 'isometric', // 'isometric' | 'firstPerson'
 };
 
+export const DEFAULT_PERSISTED_RESUME = {
+  fileName: '',
+  fileDataUrl: '',
+  rawText: '',
+  updatedAt: null,
+};
+
 const DEFAULT_PERSISTED = {
   avatar: DEFAULT_AVATAR,
   environment: DEFAULT_ENVIRONMENT,
   githubUsername: 'Mohilc',
   featuredRepo: 'mohilc',
+  resume: DEFAULT_PERSISTED_RESUME,
   games: {
     snakeHighScore: 0,
     droneHighScore: 0,
@@ -95,6 +103,11 @@ export function createPortfolioStore(options = {}) {
       ...DEFAULT_PERSISTED.games,
       ...(persisted?.games || {}),
     },
+    resume: {
+      ...DEFAULT_PERSISTED_RESUME,
+      ...(persisted?.resume || {}),
+      ...(options.resume || {}),
+    },
   };
 
   const listeners = new Set();
@@ -107,6 +120,7 @@ export function createPortfolioStore(options = {}) {
       featuredRepo: state.github.featuredRepo,
       tourCompletedSteps: state.world.tourCompletedSteps,
       visitedStations: state.world.visitedStations,
+      resume: state.resume,
       games: state.games,
     });
   }
@@ -266,6 +280,24 @@ export function createPortfolioStore(options = {}) {
       persist();
       notify(['world']);
       return true;
+    },
+
+    updateResume(patch) {
+      state = {
+        ...state,
+        resume: { ...state.resume, ...patch, updatedAt: Date.now() },
+      };
+      persist();
+      notify(['resume']);
+    },
+
+    resetResume() {
+      state = {
+        ...state,
+        resume: { ...DEFAULT_PERSISTED_RESUME },
+      };
+      persist();
+      notify(['resume']);
     },
   };
 }
