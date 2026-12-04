@@ -220,6 +220,25 @@ export class HudController {
 
     this.els.lockBtn.addEventListener('click', () => this.onToggleLock());
     this.els.openTriggerBtn.addEventListener('click', () => this.onOpenTrigger());
+
+    this.setupHudLayoutObserver();
+  }
+
+  setupHudLayoutObserver() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const hudTop = document.getElementById('hud-top');
+    const syncTopOffset = () => {
+      if (!hudTop) return;
+      const rect = hudTop.getBoundingClientRect();
+      const topEnd = Math.max(58, Math.ceil(rect.bottom + 8));
+      document.documentElement.style.setProperty('--hud-top-end', `${topEnd}px`);
+    };
+    syncTopOffset();
+    window.addEventListener('resize', syncTopOffset);
+    if (typeof ResizeObserver !== 'undefined' && hudTop) {
+      this._hudObserver = new ResizeObserver(syncTopOffset);
+      this._hudObserver.observe(hudTop);
+    }
   }
 
   showToast(message, tone = 'info', durationMs = 3400) {

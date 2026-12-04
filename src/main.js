@@ -337,6 +337,7 @@ function openActiveTrigger() {
   tourGuide.markTriggerVisited(currentNearbyTrigger.id);
   if (store.markStationVisited(currentNearbyTrigger.id)) {
     const n = (store.getState().world.visitedStations || []).length;
+    avatarBuilder.triggerCelebration(1.1);
     hud.showToast(`⭐ Stamped "${currentNearbyTrigger.title}" in Passport! (${n} visited)`);
   }
   drawer.open(currentNearbyTrigger);

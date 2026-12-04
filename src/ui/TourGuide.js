@@ -83,6 +83,7 @@ export class TourGuide {
 
     this.customWaypoint = null;
     this.lastDistText = '';
+    this.collapsed = typeof window !== 'undefined' && window.innerWidth <= 520;
     this.beaconGroup = new THREE.Group();
     this.beaconGroup.name = 'GuidedWaypointBeacon';
     this.buildBeaconMesh();
@@ -218,30 +219,41 @@ export class TourGuide {
       <div class="tour-head">
         <span class="pixel-badge small">STEP ${idx + 1}/${total}</span>
         <strong>${step.title}</strong>
+        <button class="pixel-btn small tour-toggle-btn" id="tour-collapse-btn" title="Minimize / Expand Tour">${this.collapsed ? '▾' : '▴'}</button>
       </div>
-      <div class="tour-dist" id="tour-dist-tag">${this.lastDistText || 'FOLLOW YELLOW SKY BEAM'}</div>
-      <p class="tour-desc">${step.desc}</p>
-      <div class="tour-actions">
-        <button class="pixel-btn accent small" id="tour-taxi-btn">🚖 TAXI</button>
-        <button class="pixel-btn small" id="tour-go-btn">⚡ JUMP HERE</button>
-        <button class="pixel-btn small" id="tour-skip-btn">✓ DONE</button>
-      </div>
+      ${
+        this.collapsed
+          ? ''
+          : `<div class="tour-dist" id="tour-dist-tag">${this.lastDistText || 'FOLLOW YELLOW SKY BEAM'}</div>
+             <p class="tour-desc">${step.desc}</p>
+             <div class="tour-actions">
+               <button class="pixel-btn accent small" id="tour-taxi-btn">🚖 TAXI</button>
+               <button class="pixel-btn small" id="tour-go-btn">⚡ JUMP HERE</button>
+               <button class="pixel-btn small" id="tour-skip-btn">✓ DONE</button>
+             </div>`
+      }
     `;
 
-    this.pillEl.querySelector('#tour-taxi-btn').addEventListener('click', () => {
+    this.pillEl.querySelector('#tour-collapse-btn')?.addEventListener('click', () => {
+      this.collapsed = !this.collapsed;
+      soundService.playCollect();
+      this.renderPill();
+    });
+
+    this.pillEl.querySelector('#tour-taxi-btn')?.addEventListener('click', () => {
       if (trigger && this.onCallTaxi) {
         this.onCallTaxi({ x: trigger.x, z: trigger.z, title: step.title });
       }
     });
 
-    this.pillEl.querySelector('#tour-go-btn').addEventListener('click', () => {
+    this.pillEl.querySelector('#tour-go-btn')?.addEventListener('click', () => {
       if (trigger && this.onTeleportPoint) {
         soundService.playRoomEnter();
         this.onTeleportPoint(trigger.x, trigger.z);
       }
     });
 
-    this.pillEl.querySelector('#tour-skip-btn').addEventListener('click', () => {
+    this.pillEl.querySelector('#tour-skip-btn')?.addEventListener('click', () => {
       this.store.completeTourStep(step.id);
       soundService.playCollect();
       this.renderPill();

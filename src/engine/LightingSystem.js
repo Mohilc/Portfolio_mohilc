@@ -63,10 +63,12 @@ export class LightingSystem {
     this.dirLight = new THREE.DirectionalLight(0xfff3d1, 2.35);
     this.dirLight.position.set(18, 28, 15);
     this.dirLight.castShadow = true;
-    this.dirLight.shadow.mapSize.set(2048, 2048);
+    const isSmallDevice = typeof window !== 'undefined' && window.innerWidth <= 820;
+    const shadowRes = isSmallDevice ? 1024 : 2048;
+    this.dirLight.shadow.mapSize.set(shadowRes, shadowRes);
     this.dirLight.shadow.camera.near = 2;
-    this.dirLight.shadow.camera.far = 110;
-    const d = 36;
+    this.dirLight.shadow.camera.far = 115;
+    const d = 40;
     this.dirLight.shadow.camera.left = -d;
     this.dirLight.shadow.camera.right = d;
     this.dirLight.shadow.camera.top = d;
@@ -229,9 +231,16 @@ export class LightingSystem {
       this.sunMesh.material.color.setHex(isSunset ? 0xfb7185 : 0xfde047);
     }
 
-    for (const cloud of this.cloudsGroup.children) {
+    this.elapsedAnim = (this.elapsedAnim || 0) + dt;
+    for (let i = 0; i < this.cloudsGroup.children.length; i += 1) {
+      const cloud = this.cloudsGroup.children[i];
       cloud.position.x += cloud.userData.speed * dt;
+      cloud.position.y += Math.sin(this.elapsedAnim * 0.7 + i * 1.4) * dt * 0.12;
       if (cloud.position.x > 28) cloud.position.x = -28;
+    }
+
+    if (this.currentPreset === 'night') {
+      this.starMat.opacity = 0.78 + Math.sin(this.elapsedAnim * 2.1) * 0.22;
     }
 
     for (const light of this.roomLights) {

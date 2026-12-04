@@ -108,12 +108,22 @@ export class AvatarBuilder {
     const head = makePixelPart(0.54, 0.54, 0.54, skinTone);
     headGroup.add(head);
 
-    // Pixel eyes facing +Z in local avatar space
+    // Pixel eyes, warm cheeks & subtle smile facing +Z in local avatar space
     const leftEye = makePixelPart(0.08, 0.1, 0.04, '#0f172a');
     leftEye.position.set(-0.12, 0.02, 0.27);
     const rightEye = makePixelPart(0.08, 0.1, 0.04, '#0f172a');
     rightEye.position.set(0.12, 0.02, 0.27);
-    headGroup.add(leftEye, rightEye);
+    const mouth = makePixelPart(0.14, 0.04, 0.03, '#7c2d12');
+    mouth.position.set(0, -0.13, 0.27);
+    const cheekL = makePixelPart(0.07, 0.04, 0.025, '#fb7185');
+    cheekL.position.set(-0.17, -0.07, 0.268);
+    const cheekR = makePixelPart(0.07, 0.04, 0.025, '#fb7185');
+    cheekR.position.set(0.17, -0.07, 0.268);
+    headGroup.add(leftEye, rightEye, mouth, cheekL, cheekR);
+    this.leftEye = leftEye;
+    this.rightEye = rightEye;
+    this.blinkTimer = 0;
+    this.celebrateTimer = 0;
 
     // Hair Styles
     if (hairStyle === 'spiky') {
@@ -207,12 +217,28 @@ export class AvatarBuilder {
     this.contactShadow.visible = visible;
   }
 
+  triggerCelebration(duration = 1.0) {
+    this.celebrateTimer = Math.max(this.celebrateTimer || 0, duration);
+  }
+
   updateAnimation(dt, isMoving, targetAngle, physicsState = null, isPilotingDrone = false, ridingVehicle = null) {
     this.isMoving = isMoving;
     this.hiddenByTaxi = ridingVehicle === 'taxi';
     const visible = !this.hiddenByCamera && !this.hiddenByTaxi;
     this.modelGroup.visible = visible;
     this.contactShadow.visible = visible && !ridingVehicle;
+
+    // Subtle natural blinking expression every ~3.5s
+    if (this.leftEye && this.rightEye) {
+      this.blinkTimer = ((this.blinkTimer || 0) + dt) % 3.6;
+      const isBlinking = this.blinkTimer > 3.46;
+      const eyeScaleY = isBlinking ? 0.14 : 1.0;
+      this.leftEye.scale.y = eyeScaleY;
+      this.rightEye.scale.y = eyeScaleY;
+    }
+    if (this.celebrateTimer > 0) {
+      this.celebrateTimer = Math.max(0, this.celebrateTimer - dt);
+    }
 
     if (this.rcControllerGroup) {
       this.rcControllerGroup.visible = Boolean(isPilotingDrone) && !ridingVehicle;
@@ -312,12 +338,20 @@ export class AvatarBuilder {
       this.parts.leftLegPivot.rotation.x *= 1 - damp;
       this.parts.rightLegPivot.rotation.x *= 1 - damp;
       this.parts.leftArmPivot.rotation.x *= 1 - damp;
-      this.parts.rightArmPivot.rotation.x *= 1 - damp;
+      if (this.celebrateTimer > 0) {
+        // Joyful wave expression when discovering a station or boarding!
+        this.parts.rightArmPivot.rotation.x = -2.45;
+        this.parts.rightArmPivot.rotation.z = Math.sin(this.walkTime * 8) * 0.35 - 0.25;
+        this.modelGroup.position.y = Math.abs(Math.sin(this.walkTime * 6)) * 0.14;
+      } else {
+        this.parts.rightArmPivot.rotation.x *= 1 - damp;
+        this.parts.rightArmPivot.rotation.z *= 1 - damp;
+        this.modelGroup.position.y = Math.sin(this.walkTime) * 0.015;
+      }
       this.parts.torsoGroup.rotation.x *= 1 - damp;
       this.parts.torsoGroup.rotation.y *= 1 - damp;
       this.parts.headGroup.rotation.y = Math.sin(this.walkTime * 0.65) * 0.07;
       this.parts.torsoGroup.scale.y = 1 + Math.sin(this.walkTime) * 0.02;
-      this.modelGroup.position.y = Math.sin(this.walkTime) * 0.015;
     }
   }
 }

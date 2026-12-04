@@ -19,7 +19,7 @@ export class OrthoCameraRig {
     this.mode = 'isometric'; // 'isometric' | 'firstPerson'
     this.frustumHeight = 14.5;
     this.orbitDistance = 28;
-    this.zoom = 1.15;
+    this.zoom = typeof window !== 'undefined' && window.innerWidth <= 640 ? 0.96 : 1.15;
     this.target = new THREE.Vector3(0, 1.0, 14.5);
 
     const halfH = this.frustumHeight / 2;
@@ -134,7 +134,13 @@ export class OrthoCameraRig {
 
   resize(aspect) {
     this.aspect = aspect;
-    const halfH = this.frustumHeight / 2;
+    // Widen effective isometric frustum on portrait phones/tablets so the scene never feels boxed in
+    const baseHeight = this.frustumHeight;
+    const effectiveHeight =
+      this.mode === 'isometric' && aspect < 1.15
+        ? baseHeight / Math.max(0.56, aspect / 1.15)
+        : baseHeight;
+    const halfH = effectiveHeight / 2;
     const halfW = halfH * aspect;
     this.camera.left = -halfW;
     this.camera.right = halfW;

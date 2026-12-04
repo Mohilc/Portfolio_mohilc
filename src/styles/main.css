@@ -46,7 +46,55 @@ body,
   background: var(--bg-panel);
   border: 3px solid var(--border-pixel);
   box-shadow: 4px 4px 0 #090d16;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(8px);
+}
+
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes toastPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Custom Sleek Retro Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b1120;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #475569;
+  border: 1px solid #090d16;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+.pixel-btn:focus-visible,
+.pixel-input:focus-visible,
+.repo-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .pixel-badge {
@@ -133,16 +181,16 @@ body,
 /* === Top HUD === */
 #hud-top {
   position: fixed;
-  top: 10px;
-  left: 10px;
-  right: 10px;
-  z-index: 20;
-  padding: 8px 12px;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 25;
+  padding: 7px 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 12px;
 }
 
 .hud-brand {
@@ -176,11 +224,31 @@ body,
   margin-top: 2px;
 }
 
-.hud-rooms,
+.hud-rooms {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 5px;
+  max-width: 100%;
+  padding-bottom: 1px;
+}
+
+.hud-rooms::-webkit-scrollbar {
+  display: none;
+}
+
+.room-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 5px 8px;
+  font-size: 10.5px;
+}
+
 .hud-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 /* === Pointer Lock Helper === */
@@ -282,15 +350,16 @@ body,
 #interactive-drawer,
 .modal {
   position: fixed;
-  top: 76px;
+  top: var(--hud-top-end, 82px);
   left: 50%;
   transform: translateX(-50%);
   width: min(860px, calc(100vw - 24px));
-  max-height: calc(100dvh - 104px);
+  max-height: calc(100dvh - var(--hud-top-end, 82px) - 18px);
   z-index: 65;
   display: flex;
   flex-direction: column;
   border-color: var(--accent);
+  animation: panelEnter 0.16s ease-out;
 }
 
 .modal {
@@ -662,10 +731,10 @@ body,
 
 #toast-banner {
   position: fixed;
-  top: 84px;
+  top: var(--hud-top-end, 84px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 80;
+  z-index: 82;
   padding: 9px 16px;
   font-size: 12px;
   font-weight: 700;
@@ -675,6 +744,7 @@ body,
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
   max-width: min(560px, calc(100vw - 24px));
   text-align: center;
+  animation: toastPop 0.18s ease-out;
 }
 
 #toast-banner.warn {
@@ -684,7 +754,7 @@ body,
 
 #quick-help-banner {
   position: fixed;
-  bottom: 52px;
+  bottom: max(50px, calc(env(safe-area-inset-bottom) + 46px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 22;
@@ -695,7 +765,7 @@ body,
   font-size: 11px;
   color: #e2e8f0;
   border-color: var(--accent);
-  max-width: calc(100vw - 400px);
+  max-width: min(760px, calc(100vw - 410px));
 }
 
 #quick-help-banner strong {
@@ -704,11 +774,11 @@ body,
 
 #tour-pill {
   position: fixed;
-  top: 74px;
-  left: 10px;
+  top: var(--hud-top-end, 82px);
+  left: max(10px, env(safe-area-inset-left));
   z-index: 19;
-  width: 288px;
-  padding: 10px 12px;
+  width: min(288px, calc(100vw - 20px));
+  padding: 9px 11px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -721,6 +791,12 @@ body,
   gap: 7px;
   font-size: 12px;
   color: var(--gold);
+}
+
+.tour-toggle-btn {
+  margin-left: auto;
+  padding: 2px 7px !important;
+  font-size: 10px !important;
 }
 
 .tour-dist {
@@ -744,8 +820,8 @@ body,
 
 #minimap-dock {
   position: fixed;
-  bottom: 52px;
-  right: 12px;
+  bottom: max(52px, calc(env(safe-area-inset-bottom) + 48px));
+  right: max(12px, env(safe-area-inset-right));
   z-index: 30;
   padding: 5px;
   cursor: pointer;
@@ -756,10 +832,15 @@ body,
   background: rgba(15, 23, 42, 0.96);
   border: 3px solid var(--gold);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+  transition: transform 0.12s ease;
+}
+
+#minimap-dock:hover {
+  transform: translateY(-2px);
 }
 
 #minimap-dock:has(~ #touch-controls:not(.hidden)) {
-  bottom: 168px;
+  bottom: max(168px, calc(env(safe-area-inset-bottom) + 162px));
 }
 
 #minimap-canvas {
@@ -780,7 +861,7 @@ body,
   top: 12px;
   width: min(1020px, calc(100vw - 20px));
   max-height: calc(100dvh - 24px);
-  z-index: 75;
+  z-index: 80;
 }
 
 .map-modal-grid {
@@ -861,7 +942,7 @@ body,
 #drone-hud-banner,
 #ride-hud-banner {
   position: fixed;
-  top: 74px;
+  top: var(--hud-top-end, 82px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 26;
@@ -882,9 +963,9 @@ body,
 
 #touch-controls {
   position: fixed;
-  left: 14px;
-  right: 14px;
-  bottom: 48px;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(42px, calc(env(safe-area-inset-bottom) + 38px));
   z-index: 24;
   display: flex;
   justify-content: space-between;
@@ -896,7 +977,7 @@ body,
   width: 108px;
   height: 108px;
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.76);
   border: 3px solid var(--accent);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   position: relative;
@@ -940,11 +1021,22 @@ body,
   touch-action: none;
 }
 
+/* Laptop / Narrow Desktop tuning */
+@media (max-width: 1280px) {
+  #quick-help-banner {
+    max-width: min(640px, calc(100vw - 380px));
+    font-size: 10.5px;
+  }
+  #tour-pill {
+    width: 264px;
+  }
+}
+
 @media (max-width: 960px) {
   #hud-top {
-    top: 6px;
-    left: 6px;
-    right: 6px;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    right: max(6px, env(safe-area-inset-right));
     padding: 6px 8px;
     gap: 6px;
   }
@@ -952,6 +1044,11 @@ body,
   .hud-brand {
     width: 100%;
     gap: 7px;
+  }
+
+  .hud-avatar-photo {
+    width: 30px;
+    height: 30px;
   }
 
   .hud-title {
@@ -968,7 +1065,7 @@ body,
   }
 
   #toast-banner {
-    top: 62px;
+    top: var(--hud-top-end, 58px);
     font-size: 11px;
     padding: 7px 10px;
   }
@@ -992,15 +1089,20 @@ body,
     display: flex;
   }
 
+  .hud-rooms {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
   #minimap-dock {
     top: auto;
-    bottom: 162px;
-    right: 6px;
+    bottom: max(160px, calc(env(safe-area-inset-bottom) + 154px));
+    right: max(6px, env(safe-area-inset-right));
     padding: 3px;
   }
 
   #minimap-dock:has(~ #touch-controls.hidden) {
-    bottom: 42px;
+    bottom: max(42px, calc(env(safe-area-inset-bottom) + 36px));
   }
 
   #minimap-canvas {
@@ -1015,15 +1117,21 @@ body,
   #drone-hud-banner,
   #ride-hud-banner {
     top: auto;
-    bottom: 158px;
+    bottom: max(158px, calc(env(safe-area-inset-bottom) + 154px));
     font-size: 10px;
     padding: 6px 10px;
   }
 
+  #proximity-prompt {
+    bottom: max(158px, calc(env(safe-area-inset-bottom) + 154px));
+    max-width: calc(100vw - 130px);
+    padding: 8px 10px;
+  }
+
   #tour-pill {
-    top: 62px;
-    left: 6px;
-    width: min(215px, calc(100vw - 140px));
+    top: var(--hud-top-end, 58px);
+    left: max(6px, env(safe-area-inset-left));
+    width: min(280px, calc(100vw - 16px));
     padding: 6px 8px;
   }
 
@@ -1036,23 +1144,28 @@ body,
   }
 
   #hud-bottom-left {
-    bottom: 6px;
-    left: 6px;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    left: max(6px, env(safe-area-inset-left));
     padding: 4px 7px;
     font-size: 9px;
   }
 
   #touch-controls {
-    bottom: 38px;
-    left: 8px;
-    right: 8px;
+    bottom: max(38px, calc(env(safe-area-inset-bottom) + 34px));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
   }
 
   #interactive-drawer,
   .modal {
-    top: 62px;
+    top: var(--hud-top-end, 58px);
     width: calc(100vw - 14px);
-    max-height: calc(100dvh - 80px);
+    max-height: calc(100dvh - var(--hud-top-end, 58px) - 10px);
+  }
+
+  .map-modal {
+    top: 8px;
+    max-height: calc(100dvh - 16px);
   }
 }
 
@@ -1062,23 +1175,79 @@ body,
   .map-modal-grid {
     grid-template-columns: 1fr;
   }
+  .repo-list {
+    max-height: 220px;
+  }
 }
 
 @media (max-width: 520px) {
   #hud-room-badge {
     display: none;
   }
+  .bio-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .lang-bar-row {
+    grid-template-columns: 88px 1fr 56px;
+    gap: 6px;
+    font-size: 10px;
+  }
+  .chip-grid {
+    grid-template-columns: 1fr;
+  }
+  .hud-compact-btns .pixel-btn {
+    padding: 4px 6px;
+    font-size: 9.5px;
+  }
   .touch-stick-area {
-    width: 92px;
-    height: 92px;
+    width: 88px;
+    height: 88px;
   }
   .touch-stick-knob {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
   }
   .touch-btn {
-    min-width: 56px;
+    min-width: 52px;
     min-height: 36px;
-    padding: 5px 7px;
+    padding: 5px 6px;
+    font-size: 9px;
+  }
+}
+
+/* Mobile & small tablet Landscape orientation optimization */
+@media (max-height: 540px) {
+  #quick-help-banner,
+  .tour-desc,
+  .tour-dist {
+    display: none;
+  }
+  #tour-pill {
+    width: 210px;
+    padding: 5px 8px;
+  }
+  #minimap-canvas {
+    width: 96px;
+    height: 82px;
+  }
+  #minimap-dock {
+    bottom: 120px;
+  }
+  #minimap-dock:has(~ #touch-controls.hidden) {
+    bottom: 36px;
+  }
+  .touch-stick-area {
+    width: 78px;
+    height: 78px;
+  }
+  .touch-stick-knob {
+    width: 32px;
+    height: 32px;
+  }
+  #interactive-drawer,
+  .modal {
+    top: 8px;
+    max-height: calc(100dvh - 16px);
   }
 }
