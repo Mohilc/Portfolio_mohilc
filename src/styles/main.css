@@ -181,16 +181,16 @@ body,
 /* === Top HUD === */
 #hud-top {
   position: fixed;
-  top: max(8px, env(safe-area-inset-top));
-  left: max(8px, env(safe-area-inset-left));
-  right: max(8px, env(safe-area-inset-right));
+  top: max(6px, env(safe-area-inset-top));
+  left: max(6px, env(safe-area-inset-left));
+  right: max(6px, env(safe-area-inset-right));
   z-index: 25;
-  padding: 6px 10px;
+  padding: 5px 9px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 10px;
+  gap: 5px 10px;
 }
 
 .hud-brand {
@@ -198,7 +198,7 @@ body,
   align-items: center;
   gap: 8px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
 }
 
 .hud-title-group {
@@ -206,8 +206,8 @@ body,
 }
 
 .hud-avatar-photo {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   border: 2px solid var(--gold);
   box-shadow: 2px 2px 0 #090d16;
@@ -220,7 +220,7 @@ body,
 .hud-title {
   margin: 0;
   font-family: var(--font-pixel);
-  font-size: 13px;
+  font-size: 12px;
   color: var(--gold);
   white-space: nowrap;
   overflow: hidden;
@@ -229,9 +229,9 @@ body,
 
 .hud-subtitle {
   display: block;
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 1px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -244,14 +244,15 @@ body,
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
-  gap: 5px;
+  gap: 4px;
   max-width: 100%;
-  padding-top: 5px;
+  padding-top: 4px;
   border-top: 1px solid rgba(100, 116, 139, 0.35);
   justify-content: space-between;
 }
 
-.hud-rooms::-webkit-scrollbar {
+.hud-rooms::-webkit-scrollbar,
+.hud-actions::-webkit-scrollbar {
   display: none;
 }
 
@@ -259,16 +260,27 @@ body,
   white-space: nowrap;
   flex: 1 0 auto;
   justify-content: center;
-  padding: 5px 8px;
-  font-size: 10.5px;
+  padding: 4px 7px;
+  font-size: 10px;
 }
 
 .hud-actions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  justify-content: flex-start;
+  align-items: center;
   gap: 4px;
-  flex: 0 1 auto;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.hud-actions .pixel-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 4px 6.5px;
+  font-size: 10px;
 }
 
 /* === Pointer Lock Helper === */
@@ -825,21 +837,28 @@ body,
 
 #quick-help-banner {
   position: fixed;
-  bottom: var(--footer-clear, 50px);
+  bottom: var(--footer-clear, 46px);
   left: max(10px, env(safe-area-inset-left));
   right: var(--minimap-reserve, 200px);
   width: fit-content;
   margin-inline: auto;
   z-index: 22;
-  padding: 7px 12px;
+  padding: 5px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 11px;
+  gap: 8px;
+  font-size: 10.5px;
   color: #e2e8f0;
   border-color: var(--accent);
-  max-width: min(760px, calc(100vw - var(--minimap-reserve, 200px) - 24px));
+  max-width: min(740px, calc(100vw - var(--minimap-reserve, 200px) - 24px));
+}
+
+#quick-help-banner > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 #quick-help-banner strong {
@@ -1119,20 +1138,46 @@ body,
   touch-action: none;
 }
 
-/* Laptop / Narrow Desktop tuning */
+/* Laptop / Narrow Desktop & Short-Height Desktop tuning */
+@media (max-width: 1440px) {
+  .hud-room-desc {
+    display: none;
+  }
+}
+
 @media (max-width: 1280px) {
+  .hud-subtitle {
+    display: none;
+  }
   #quick-help-banner {
-    font-size: 10.5px;
-    padding: 6px 10px;
+    font-size: 10px;
+    padding: 5px 9px;
   }
   #tour-pill {
-    width: 244px;
+    width: 240px;
+    padding: 6px 8px;
   }
   #toast-banner,
   #drone-hud-banner,
   #ride-hud-banner {
-    left: 264px;
-    max-width: calc(100vw - 280px);
+    left: 260px;
+    max-width: calc(100vw - 276px);
+  }
+}
+
+@media (min-width: 961px) and (max-height: 660px) {
+  #minimap-canvas {
+    width: 138px;
+    height: 116px;
+  }
+  #tour-pill {
+    width: 232px;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .tour-desc {
+    font-size: 10.5px;
+    line-height: 1.3;
   }
 }
 
@@ -1213,6 +1258,10 @@ body,
   }
 
   .hud-actions {
+    flex: 0 0 auto;
+    width: 100%;
+    flex-wrap: wrap;
+    overflow-x: visible;
     justify-content: flex-start;
   }
 
