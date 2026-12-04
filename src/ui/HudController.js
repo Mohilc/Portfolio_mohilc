@@ -101,6 +101,18 @@ export class HudController {
       avatarBtn: document.getElementById('btn-avatar-modal'),
       githubBtn: document.getElementById('btn-github-modal'),
       soundBtn: document.getElementById('btn-sound-toggle'),
+      sideToolsBtn: document.getElementById('btn-side-tools'),
+      sideRailToggleBtn: document.getElementById('btn-side-rail-toggle'),
+      sideToolsDrawer: document.getElementById('side-tools-drawer'),
+      sideToolsCloseBtn: document.getElementById('btn-close-side-tools'),
+      sidePassportBtn: document.getElementById('side-btn-passport'),
+      sideCycleBtn: document.getElementById('side-btn-cycle'),
+      sideMotoBtn: document.getElementById('side-btn-moto'),
+      sideEnvBtn: document.getElementById('side-btn-env'),
+      sideCamBtn: document.getElementById('side-btn-cam'),
+      sideZoomInBtn: document.getElementById('side-btn-zoom-in'),
+      sideZoomOutBtn: document.getElementById('side-btn-zoom-out'),
+      sideSoundBtn: document.getElementById('side-btn-sound'),
       lockBanner: document.getElementById('pointer-lock-banner'),
       lockDot: document.getElementById('pointer-status-dot'),
       lockText: document.getElementById('pointer-status-text'),
@@ -128,11 +140,29 @@ export class HudController {
     });
 
     this.els.mobileMenuBtn?.addEventListener('click', () => {
+      this.toggleSideTools(false);
       this.els.menuPanel?.classList.toggle('open');
     });
     this.els.mobileTaxiBtn?.addEventListener('click', () => this.onCallTaxi?.());
     this.els.mobileDroneBtn?.addEventListener('click', () => this.onToggleDrone());
     this.els.mobileMapBtn?.addEventListener('click', () => this.onOpenMap());
+
+    this.els.sideToolsBtn?.addEventListener('click', () => {
+      soundService.playCollect();
+      this.toggleSideTools();
+    });
+    this.els.sideRailToggleBtn?.addEventListener('click', () => {
+      soundService.playCollect();
+      this.toggleSideTools();
+    });
+    this.els.sideToolsCloseBtn?.addEventListener('click', () => {
+      soundService.playClose();
+      this.toggleSideTools(false);
+    });
+    document.getElementById('webgl-canvas')?.addEventListener('pointerdown', () => {
+      this.toggleSideTools(false);
+      this.els.menuPanel?.classList.remove('open');
+    });
 
     this.els.projectsBtn.addEventListener('click', () => {
       this.els.menuPanel?.classList.remove('open');
@@ -144,10 +174,12 @@ export class HudController {
     });
     this.els.passportBtn?.addEventListener('click', () => {
       this.els.menuPanel?.classList.remove('open');
+      this.toggleSideTools(false);
       this.onOpenPassport?.();
     });
     this.els.guideBtn.addEventListener('click', () => {
       this.els.menuPanel?.classList.remove('open');
+      this.toggleSideTools(false);
       this.onOpenGuide();
     });
     this.els.mapBtn.addEventListener('click', () => {
@@ -208,15 +240,41 @@ export class HudController {
       this.store.cyclePixelScale();
     });
 
-    this.els.avatarBtn.addEventListener('click', () => this.avatarModal.open());
-    this.els.githubBtn.addEventListener('click', () => this.githubModal.open());
+    this.els.avatarBtn.addEventListener('click', () => {
+      this.toggleSideTools(false);
+      this.avatarModal.open();
+    });
+    this.els.githubBtn.addEventListener('click', () => {
+      this.toggleSideTools(false);
+      this.githubModal.open();
+    });
 
-    this.els.soundBtn.addEventListener('click', () => {
+    const toggleSound = () => {
       const next = !this.store.getState().environment.soundEnabled;
       this.store.updateEnvironment({ soundEnabled: next });
       soundService.setEnabled(next);
       if (next) soundService.playCollect();
+    };
+    this.els.soundBtn.addEventListener('click', toggleSound);
+
+    // Quick Right-Side Rail Proxy Actions
+    this.els.sidePassportBtn?.addEventListener('click', () => {
+      this.toggleSideTools(false);
+      this.onOpenPassport?.();
     });
+    this.els.sideCycleBtn?.addEventListener('click', () => this.onMountCycle?.());
+    this.els.sideMotoBtn?.addEventListener('click', () => this.onMountMoto?.());
+    this.els.sideEnvBtn?.addEventListener('click', () => {
+      soundService.playCollect();
+      this.store.cycleTimeOfDay();
+    });
+    this.els.sideCamBtn?.addEventListener('click', () => {
+      soundService.playCollect();
+      this.store.toggleCameraMode();
+    });
+    this.els.sideZoomInBtn?.addEventListener('click', () => this.onZoom(0.18));
+    this.els.sideZoomOutBtn?.addEventListener('click', () => this.onZoom(-0.18));
+    this.els.sideSoundBtn?.addEventListener('click', toggleSound);
 
     this.els.lockBtn.addEventListener('click', () => this.onToggleLock());
     this.els.openTriggerBtn.addEventListener('click', () => this.onOpenTrigger());
@@ -291,11 +349,22 @@ export class HudController {
       rootStyle.setProperty('--prompt-bottom', `${promptBottom}px`);
 
       let minimapReserve = 12;
+      let sideMaxH = Math.max(120, vh - 120);
+      const topAnchor = vw <= 960 ? (rootStyle.getPropertyValue('--tour-end') ? parseInt(rootStyle.getPropertyValue('--tour-end'), 10) : 92) : (hudTop ? Math.ceil(hudTop.getBoundingClientRect().bottom + 6) : 76);
+
       if (isVisible(minimapDock)) {
         const mr = minimapDock.getBoundingClientRect();
         minimapReserve = Math.max(12, Math.ceil(vw - mr.left + 8));
+        if (mr.top > topAnchor + 80) {
+          sideMaxH = Math.max(110, Math.floor(mr.top - topAnchor - 10));
+        } else {
+          sideMaxH = Math.max(110, Math.floor(vh - touchClear - topAnchor - 12));
+        }
+      } else {
+        sideMaxH = Math.max(120, Math.floor(vh - touchClear - topAnchor - 12));
       }
       rootStyle.setProperty('--minimap-reserve', `${minimapReserve}px`);
+      rootStyle.setProperty('--side-rail-max-h', `${sideMaxH}px`);
 
       nextMetrics += `|f:${footerClear}|tc:${touchClear}|pb:${promptBottom}|mm:${minimapReserve}`;
       if (!settled && nextMetrics !== prevMetrics) {
@@ -325,6 +394,19 @@ export class HudController {
       }
     }
     this._syncLayoutMetrics = syncLayoutMetrics;
+  }
+
+  toggleSideTools(forceState) {
+    if (!this.els.sideToolsDrawer) return;
+    const isCurrentlyOpen = !this.els.sideToolsDrawer.classList.contains('hidden');
+    const nextOpen = typeof forceState === 'boolean' ? forceState : !isCurrentlyOpen;
+    if (nextOpen) {
+      this.els.menuPanel?.classList.remove('open');
+    }
+    this.els.sideToolsDrawer.classList.toggle('hidden', !nextOpen);
+    this.els.sideToolsBtn?.classList.toggle('accent', nextOpen);
+    this.els.sideToolsBtn?.setAttribute('aria-expanded', String(nextOpen));
+    this.els.sideRailToggleBtn?.setAttribute('aria-expanded', String(nextOpen));
   }
 
   showToast(message, tone = 'info', durationMs = 3400) {
@@ -374,11 +456,15 @@ export class HudController {
 
     // Environment buttons
     const tod = state.environment.timeOfDay;
-    this.els.envIcon.textContent = tod === 'day' ? '☀' : tod === 'sunset' ? '🌇' : '🌙';
+    const envChar = tod === 'day' ? '☀' : tod === 'sunset' ? '🌇' : '🌙';
+    this.els.envIcon.textContent = envChar;
     this.els.envLabel.textContent = tod.toUpperCase();
     this.els.camLabel.textContent = state.environment.cameraMode === 'isometric' ? 'ISO' : '1ST-P';
     this.els.pixelLabel.textContent = `${state.environment.pixelScale}X PX`;
     this.els.soundBtn.textContent = state.environment.soundEnabled ? 'SFX ON' : 'SFX OFF';
+    if (this.els.sideEnvBtn) this.els.sideEnvBtn.textContent = envChar;
+    if (this.els.sideCamBtn) this.els.sideCamBtn.textContent = state.environment.cameraMode === 'isometric' ? '📷' : '👁';
+    if (this.els.sideSoundBtn) this.els.sideSoundBtn.textContent = state.environment.soundEnabled ? '🔊' : '🔇';
 
     // Pointer lock status
     const locked = state.world.pointerLocked;

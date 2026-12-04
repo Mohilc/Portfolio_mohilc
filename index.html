@@ -60,59 +60,119 @@
             <button class="pixel-btn accent" id="btn-resume-modal" title="Open Dedicated Resume & Upload CV">
               📄 RESUME
             </button>
-            <button class="pixel-btn" id="btn-passport-modal" title="Open Visitor Passport & Landmark Checklist">
-              📖 PASSPORT
-            </button>
-            <button class="pixel-btn" id="btn-guide-modal" title="Portfolio Tour & Room Map Guide">
-              GUIDE
-            </button>
             <button class="pixel-btn accent" id="btn-map-modal" title="Open Full Interactive World Map (B)">
               🗺 MAP (B)
             </button>
             <button class="pixel-btn accent" id="btn-taxi-call" title="Call a Taxi to Any Outdoor Location (T)">
               🚖 TAXI (T)
             </button>
-            <button class="pixel-btn" id="btn-ride-cycle" title="Ride Pixel Bicycle Outdoors (West Dock)">
-              🚲 CYCLE
-            </button>
-            <button class="pixel-btn" id="btn-ride-moto" title="Ride Turbo Motorbike Outdoors (East Bay)">
-              🏍 BIKE
-            </button>
             <button class="pixel-btn accent" id="btn-drone-mode" title="Take RC Controller & Fly 3D Lab Drone (F)">
               🛸 DRONE
             </button>
-            <button class="pixel-btn" id="btn-help-toggle" title="Toggle Quick Controls Help">
-              ❓ HELP
-            </button>
-            <button class="pixel-btn" id="btn-touch-toggle" title="Toggle On-Screen Thumbstick Pad">
-              🕹 PAD
-            </button>
-            <button class="pixel-btn" id="btn-zoom-in" title="Zoom In">+</button>
-            <button class="pixel-btn" id="btn-zoom-out" title="Zoom Out">-</button>
-            <button class="pixel-btn" id="btn-env-toggle" title="Toggle Day / Sunset / Night (L)">
-              <span id="env-icon">☀</span> <span id="env-label">DAY</span>
-            </button>
-            <button class="pixel-btn" id="btn-camera-toggle" title="Toggle Isometric / First-Person (V)">
-              <span id="cam-label">ISO</span>
-            </button>
-            <button class="pixel-btn" id="btn-pixel-toggle" title="Cycle Retro Pixel Resolution (P)">
-              <span id="pixel-label">1X PX</span>
-            </button>
-            <button class="pixel-btn" id="btn-avatar-modal" title="Customize Avatar (C)">
-              AVATAR
-            </button>
-            <button class="pixel-btn" id="btn-github-modal" title="Switch GitHub Repo / User (G)">
-              GITHUB
-            </button>
             <button class="pixel-btn accent" id="btn-contact-modal" title="Open Calling & Contact Station">
-              CALL/CONTACT
+              📞 CALL
             </button>
-            <button class="pixel-btn" id="btn-sound-toggle" title="Toggle 8-bit Audio (M)">
-              SFX ON
+            <button class="pixel-btn" id="btn-side-tools" title="Open Side Controls & Settings Panel" aria-expanded="false" aria-controls="side-tools-drawer">
+              ⚙ TOOLS
             </button>
           </div>
         </div>
       </header>
+
+      <!-- Always-accessible Right Side Quick Rail -->
+      <aside id="side-quick-rail" class="pixel-panel side-quick-rail" aria-label="Quick Side Controls">
+        <button class="pixel-btn accent small side-rail-btn" id="btn-side-rail-toggle" title="Open Full Side Tools Panel" aria-expanded="false" aria-controls="side-tools-drawer">
+          ⚙
+        </button>
+        <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-passport" title="Visitor Passport">
+          📖
+        </button>
+        <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-cycle" title="Ride Pixel Bicycle Outdoors">
+          🚲
+        </button>
+        <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-moto" title="Ride Motorbike Outdoors">
+          🏍
+        </button>
+        <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-env" title="Day / Sunset / Night (L)">
+          ☀
+        </button>
+        <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-cam" title="Toggle Isometric / First-Person (V)">
+          📷
+        </button>
+        <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-zoom-in" title="Zoom In">
+          +
+        </button>
+        <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-zoom-out" title="Zoom Out">
+          -
+        </button>
+        <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-sound" title="Toggle Sound (M)">
+          🔊
+        </button>
+      </aside>
+
+      <!-- Expandable Right Side Tools & Controls Panel -->
+      <aside id="side-tools-drawer" class="pixel-panel hidden" aria-label="Side Controls & Preferences">
+        <div class="side-drawer-head">
+          <span>⚙ WORLD &amp; TOOLS</span>
+          <button class="pixel-btn danger small" id="btn-close-side-tools" title="Close Side Panel">✕</button>
+        </div>
+
+        <div class="side-drawer-group">
+          <div class="side-group-title">TRAVEL &amp; GUIDE</div>
+          <div class="side-drawer-grid">
+            <button class="pixel-btn small" id="btn-passport-modal" title="Open Visitor Passport & Landmark Checklist">
+              📖 PASSPORT
+            </button>
+            <button class="pixel-btn small" id="btn-guide-modal" title="Portfolio Tour & Room Map Guide">
+              📖 GUIDE
+            </button>
+            <button class="pixel-btn small" id="btn-ride-cycle" title="Ride Pixel Bicycle Outdoors (West Dock)">
+              🚲 CYCLE
+            </button>
+            <button class="pixel-btn small" id="btn-ride-moto" title="Ride Turbo Motorbike Outdoors (East Bay)">
+              🏍 BIKE
+            </button>
+          </div>
+        </div>
+
+        <div class="side-drawer-group">
+          <div class="side-group-title">VIEW &amp; CAMERA</div>
+          <div class="side-drawer-grid">
+            <button class="pixel-btn small" id="btn-env-toggle" title="Toggle Day / Sunset / Night (L)">
+              <span id="env-icon">☀</span> <span id="env-label">DAY</span>
+            </button>
+            <button class="pixel-btn small" id="btn-camera-toggle" title="Toggle Isometric / First-Person (V)">
+              <span id="cam-label">ISO</span>
+            </button>
+            <button class="pixel-btn small" id="btn-pixel-toggle" title="Cycle Retro Pixel Resolution (P)">
+              <span id="pixel-label">1X PX</span>
+            </button>
+            <button class="pixel-btn small" id="btn-sound-toggle" title="Toggle 8-bit Audio (M)">
+              SFX ON
+            </button>
+            <button class="pixel-btn small" id="btn-zoom-in" title="Zoom In">+ ZOOM IN</button>
+            <button class="pixel-btn small" id="btn-zoom-out" title="Zoom Out">- ZOOM OUT</button>
+          </div>
+        </div>
+
+        <div class="side-drawer-group">
+          <div class="side-group-title">PROFILE &amp; CONTROLS</div>
+          <div class="side-drawer-grid">
+            <button class="pixel-btn small" id="btn-avatar-modal" title="Customize Avatar (C)">
+              🧑 AVATAR
+            </button>
+            <button class="pixel-btn small" id="btn-github-modal" title="Switch GitHub Repo / User (G)">
+              🐙 GITHUB
+            </button>
+            <button class="pixel-btn small" id="btn-help-toggle" title="Toggle Quick Controls Help">
+              ❓ HELP
+            </button>
+            <button class="pixel-btn small" id="btn-touch-toggle" title="Toggle On-Screen Thumbstick Pad">
+              🕹 PAD
+            </button>
+          </div>
+        </div>
+      </aside>
 
       <!-- Drone Pilot Mode Telemetry Banner -->
       <div id="drone-hud-banner" class="pixel-panel hidden" role="status">
