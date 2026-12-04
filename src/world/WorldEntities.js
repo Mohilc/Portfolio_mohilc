@@ -33,11 +33,13 @@ export class WorldEntities {
 
     this.dogs = [];
     this.birds = [];
+    this.butterflies = [];
     this.npcs = [];
     this.helperBot = null;
 
     this.buildDogs();
     this.buildBirds();
+    this.buildButterflies();
     this.buildCitizens();
     this.buildHelperBot();
   }
@@ -104,6 +106,25 @@ export class WorldEntities {
     }
   }
 
+  buildButterflies() {
+    const spots = [
+      { cx: -34, cz: -5.5, color: 0xfde047 },
+      { cx: -31, cz: -6.8, color: 0xf472b6 },
+      { cx: -2.0, cz: -26.5, color: 0x38bdf8 },
+      { cx: 2.5, cz: -25.2, color: 0xfb923c },
+      { cx: -6.5, cz: 14.5, color: 0xa855f7 },
+    ];
+    for (let i = 0; i < spots.length; i += 1) {
+      const s = spots[i];
+      const bf = new THREE.Group();
+      const wingL = box(0.18, 0.03, 0.16, s.color, -0.09, 0, 0, s.color);
+      const wingR = box(0.18, 0.03, 0.16, s.color, 0.09, 0, 0, s.color);
+      bf.add(wingL, wingR);
+      this.root.add(bf);
+      this.butterflies.push({ group: bf, wingL, wingR, cx: s.cx, cz: s.cz, phase: i * 1.7 });
+    }
+  }
+
   buildCitizens() {
     const npcPaths = [
       // Sidewalk stroller along VisionSafe Ave North
@@ -120,6 +141,12 @@ export class WorldEntities {
       { x0: -40, z0: 36.2, x1: -24, z1: 36.2, speed: 1.9, shirt: 0x38bdf8, hair: 0x1e293b, skin: 0xf1c27d },
       // Munnar Tea Hills Trail Visitor
       { x0: -12, z0: -23.0, x1: 12, z1: -23.0, speed: 1.7, shirt: 0xa855f7, hair: 0x27272a, skin: 0xc68642 },
+      // West Avenue & House-Price Villa Visitor
+      { x0: -56, z0: 14.5, x1: -44, z1: 14.5, speed: 1.85, shirt: 0x14b8a6, hair: 0x1e293b, skin: 0xf1c27d },
+      // HackSphere Arena & Downtown Promenade Visitor
+      { x0: -56, z0: 33.8, x1: -36, z1: 33.8, speed: 2.0, shirt: 0xeab308, hair: 0x0f172a, skin: 0xc68642 },
+      // SE Resume Rotunda & GitHub Tower Stroller
+      { x0: 26, z0: 35.8, x1: 54, z1: 35.8, speed: 1.95, shirt: 0x0ea5e9, hair: 0x1e293b, skin: 0xf1c27d },
     ];
 
     for (let i = 0; i < npcPaths.length; i += 1) {
@@ -185,6 +212,20 @@ export class WorldEntities {
       const flap = glideGate ? Math.sin(elapsed * 14 + b.phase) * 0.72 : 0.14;
       b.wingL.rotation.z = flap;
       b.wingR.rotation.z = -flap;
+    }
+
+    // Fluttering Pixel Butterflies around gardens & hills
+    for (const bf of this.butterflies) {
+      const t = elapsed * 1.8 + bf.phase;
+      bf.group.position.set(
+        bf.cx + Math.sin(t) * 1.6,
+        1.15 + Math.sin(t * 2.4) * 0.35,
+        bf.cz + Math.cos(t * 0.85) * 1.4
+      );
+      bf.group.rotation.y = t;
+      const flap = Math.sin(elapsed * 22 + bf.phase) * 0.78;
+      bf.wingL.rotation.z = flap;
+      bf.wingR.rotation.z = -flap;
     }
 
     // Walking citizens with natural stride bounce & torso sway

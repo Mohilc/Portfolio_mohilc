@@ -735,7 +735,14 @@ function animate() {
         soundService.playStep();
       }
     }
-    avatarBuilder.updateAnimation(dt, isMoving, targetAngle, physState, droneActive, null);
+    const headLookWorldAngle =
+      !droneActive && currentNearbyTrigger?.markerPos
+        ? Math.atan2(
+            currentNearbyTrigger.markerPos[0] - physState.x,
+            currentNearbyTrigger.markerPos[2] - physState.z
+          )
+        : null;
+    avatarBuilder.updateAnimation(dt, isMoving, targetAngle, physState, droneActive, null, headLookWorldAngle);
   }
 
   const taxiPhase = vehicleSystem.vehicles.taxi.phase;
@@ -751,7 +758,7 @@ function animate() {
     hud.setRideStatus(null, 'parked', null);
   }
 
-  // Chimney pixel smoke puffs (1st-person roof chimney) & warm hearth embers (Lounge)
+  // Chimney pixel smoke puffs, Villa chimney, Hoshiko Cafe steam & NASA Launchpad exhaust shimmer
   smokeTimer += dt;
   if (smokeTimer > 0.55) {
     smokeTimer = 0;
@@ -760,6 +767,9 @@ function animate() {
     } else {
       particlePool.emitSmoke(-2.3, 1.45, 0.7);
     }
+    particlePool.emitSmoke(-58.6, 7.6, 1.5);
+    particlePool.emitSmoke(31.0, 9.0, 6.0);
+    particlePool.emitSmoke(-23.6, 0.7, 44.5);
   }
 
   const focusPos = droneActive

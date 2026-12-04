@@ -4,12 +4,16 @@ import { applyAtlasUVs, TILES } from '../engine/TextureAtlas.js';
 
 /**
  * Builds the entire real-world setting themed around Mohilc's GitHub repositories:
- * - VisionSafe AI Avenue with smart traffic lights & animated vehicles
- * - West AgriVision AI Crop Farm, Greenhouse & Sports Park
- * - North Munnar Tea Hills & Scenic Overlook Gazebo
- * - East Hoshiko / Byte Cafe & Animated Rescue Rover Test Arena
- * - South Central City Fountain, NASA Space Observatory Dome & GitHub Innovation Tower
- * - Crisp 3D Canvas Billboards labeling every repo district
+ * - House-Price ML Valuation Villa (West Park)
+ * - AgriVision AI Bio-Conservatory & Silo Wind Turbine (NW Park)
+ * - Hoshiko Pagoda Tea & Cyber Cafe (East Campus)
+ * - Rescue Rover Arena, ATC Radar Tower & CrackWise Laser Bridge (Far East)
+ * - VisionSafe AI Smart Road Overpass Gantry (VisionSafe Ave)
+ * - NASA Geodesic Observatory Dome & Gantry Rocket Launchpad (SW Downtown)
+ * - HackSphere 3.0 & TinkerHub Cantilevered Maker Arena (Far SW Downtown)
+ * - GitHub Cascading Diagrid Innovation Tower (SE Downtown)
+ * - Neo-Classical Standalone Resume & CV Rotunda (Far SE Downtown)
+ * - Munnar Kerala Heritage Mandapam Gazebo & Eco Windmill (North Hills)
  */
 export class CityBuilder {
   constructor(scene, atlas) {
@@ -23,6 +27,7 @@ export class CityBuilder {
 
     this.shadowGeos = [];
     this.groundGeos = [];
+    this.matCache = new Map();
     this.cars = [];
     this.fountainJets = [];
     this.cityDrone = null;
@@ -37,12 +42,33 @@ export class CityBuilder {
     this.phoneWaves = [];
     this.phoneHandset = null;
 
+    // Expressive building animations
+    this.agriTurbine = null;
+    this.agriSolarPanel = null;
+    this.housePriceGem = null;
+    this.cafeLanterns = [];
+    this.cafeEmblem = null;
+    this.atcRadar = null;
+    this.crackScanBeam = null;
+    this.crackLaserBar = null;
+    this.hackathonTrophy = null;
+    this.hackathonBeams = [];
+    this.towerGyroOuter = null;
+    this.towerGyroInner = null;
+    this.towerBeacon = null;
+    this.resumeScrollEmblem = null;
+    this.munnarWindmill = null;
+    this.munnarLanterns = [];
+    this.visionScanCones = [];
+    this.atcStrobe = null;
+
     this.buildWorldTerrainAndRoads();
     this.buildHomesteadFence();
     this.buildWestNeighborhoodAndAgriFarm();
     this.buildEastTechCampusAndCafe();
     this.buildDowntownCityAndNasaDome();
     this.buildNorthMunnarTeaHills();
+    this.buildVisionSafeOverpassGantry();
     this.buildStreetLamps();
     this.flushMergedCityGeometry();
 
@@ -53,6 +79,39 @@ export class CityBuilder {
     this.buildSocialAndContactBooths();
     this.buildRepoDistrictBillboards();
     this.buildTransitHubsAndWayfinding();
+  }
+
+  getMat(color, opts = {}) {
+    const key = `${color}_${opts.emissive || 0}_${opts.emissiveIntensity || 0}_${opts.roughness ?? 0.55}_${opts.metalness ?? 0.2}_${opts.transparent ? opts.opacity : 1}_${opts.wireframe ? 1 : 0}`;
+    if (!this.matCache.has(key)) {
+      this.matCache.set(
+        key,
+        new THREE.MeshStandardMaterial({
+          color,
+          emissive: opts.emissive || 0x000000,
+          emissiveIntensity: opts.emissiveIntensity || 0,
+          roughness: opts.roughness ?? 0.55,
+          metalness: opts.metalness ?? 0.2,
+          transparent: Boolean(opts.transparent),
+          opacity: opts.opacity ?? 1,
+          wireframe: Boolean(opts.wireframe),
+          flatShading: true,
+        })
+      );
+    }
+    return this.matCache.get(key);
+  }
+
+  addShapeMesh(geometry, color, x, y, z, opts = {}, parent = this.root) {
+    const mesh = new THREE.Mesh(geometry, this.getMat(color, opts));
+    mesh.position.set(x, y, z);
+    if (opts.rx) mesh.rotation.x = opts.rx;
+    if (opts.ry) mesh.rotation.y = opts.ry;
+    if (opts.rz) mesh.rotation.z = opts.rz;
+    mesh.castShadow = opts.castShadow ?? !opts.transparent;
+    mesh.receiveShadow = opts.receiveShadow ?? true;
+    parent.add(mesh);
+    return mesh;
   }
 
   pushBox(targetList, w, h, d, faceTiles, x, y, z) {
@@ -106,38 +165,192 @@ export class CityBuilder {
     this.pushBox(this.groundGeos, 3.6, 0.18, 8.0, TILES.STONE_PATH, -34, -0.02, 15.0);
     this.pushBox(this.shadowGeos, 3.0, 0.55, 0.8, TILES.WOOD_OAK, -34, 0.35, 14.5);
 
-    // AgriVision AI Crop Farm & Greenhouse (-34, -9.5) + Tall Crop Stalks & Solar Sensor
+    // 1. AgriVision AI Bio-Conservatory Vault + Telemetry Grain Silo (-34, -9.5)
     for (let row = 0; row < 3; row += 1) {
       const rz = -4.6 - row * 2.0;
       this.pushBox(this.shadowGeos, 12.0, 0.32, 1.3, TILES.TEA_CROP, -34, 0.16, rz);
       for (let cx = -39; cx <= -29; cx += 2.5) {
-        this.pushBox(this.shadowGeos, 0.4, 0.95, 0.4, TILES.LEAF_OAK, cx, 0.72, rz);
+        this.pushBox(this.shadowGeos, 0.42, 0.95, 0.42, TILES.LEAF_OAK, cx, 0.72, rz);
       }
     }
-    this.pushBox(this.shadowGeos, 0.2, 2.2, 0.2, TILES.METAL_ACCENT, -27.5, 1.1, -6.5);
-    this.pushBox(this.shadowGeos, 0.85, 0.12, 0.65, TILES.BUILDING_GLASS, -27.5, 2.25, -6.5);
-    this.pushBox(this.shadowGeos, 6.2, 3.0, 4.2, TILES.BUILDING_GLASS, -34, 1.5, -9.5);
-    this.pushBox(this.shadowGeos, 6.8, 0.5, 4.8, TILES.WOOD_OAK, -34, 3.25, -9.5);
+    // Conservatory stone base & arched glass vault nave
+    this.pushBox(this.groundGeos, 8.2, 0.2, 5.2, TILES.STONE_PATH, -33.4, 0.05, -9.5);
+    this.pushBox(this.shadowGeos, 7.6, 0.95, 4.4, TILES.SUNDIAL_STONE, -33.4, 0.5, -9.5);
+    this.addShapeMesh(
+      new THREE.CylinderGeometry(2.15, 2.15, 7.4, 12, 1, false, 0, Math.PI),
+      0xbae6fd,
+      -33.4,
+      1.05,
+      -9.5,
+      { rx: Math.PI / 2, rz: Math.PI / 2, transparent: true, opacity: 0.48, roughness: 0.12, metalness: 0.25 }
+    );
+    // 4 Dark steel structural conservatory ribs + inner glowing UV crop beds
+    for (let i = -1.5; i <= 1.5; i += 1) {
+      this.addShapeMesh(
+        new THREE.TorusGeometry(2.2, 0.1, 6, 16, Math.PI),
+        0x1e293b,
+        -33.4 + i * 2.2,
+        1.05,
+        -9.5,
+        { ry: Math.PI / 2 }
+      );
+    }
+    this.addShapeMesh(
+      new THREE.BoxGeometry(6.2, 0.22, 1.3),
+      0x22c55e,
+      -33.4,
+      1.12,
+      -9.5,
+      { emissive: 0x16a34a, emissiveIntensity: 0.6 }
+    );
 
-    // Cozy Neighbor Cottage (-54, 2)
-    this.pushBox(this.shadowGeos, 11.0, 4.2, 10.0, TILES.WALL_CREAM, -54, 2.1, 2.0);
-    this.pushBox(this.shadowGeos, 12.2, 0.9, 11.2, TILES.ROOF_SHINGLE, -54, 4.65, 2.0);
-    this.pushBox(this.shadowGeos, 9.2, 0.9, 8.2, TILES.ROOF_SHINGLE, -54, 5.55, 2.0);
-    this.pushBox(this.shadowGeos, 1.4, 2.6, 0.25, TILES.DOOR_WOOD, -54, 1.3, 7.05);
-    this.pushBox(this.shadowGeos, 2.0, 1.5, 0.25, TILES.WINDOW_NIGHT, -57.2, 2.3, 7.05);
-    this.pushBox(this.shadowGeos, 2.0, 1.5, 0.25, TILES.WINDOW_NIGHT, -50.8, 2.3, 7.05);
+    // Cylindrical Metallic Agri-Telemetry Grain Silo + Spinning Wind Turbine (-39.4, -9.5)
+    this.addShapeMesh(
+      new THREE.CylinderGeometry(1.42, 1.52, 5.8, 12),
+      0xcbd5e1,
+      -39.4,
+      2.9,
+      -9.5,
+      { metalness: 0.55, roughness: 0.35 }
+    );
+    this.addShapeMesh(
+      new THREE.ConeGeometry(1.65, 1.5, 12),
+      0x0284c7,
+      -39.4,
+      6.55,
+      -9.5,
+      { metalness: 0.4, roughness: 0.3 }
+    );
+    this.addShapeMesh(new THREE.CylinderGeometry(0.1, 0.1, 1.3, 6), 0x475569, -39.4, 7.6, -9.5);
+    this.agriTurbine = new THREE.Group();
+    this.agriTurbine.position.set(-39.4, 8.15, -9.5);
+    this.addShapeMesh(new THREE.BoxGeometry(0.24, 0.24, 0.34), 0xf8fafc, 0, 0, 0, {}, this.agriTurbine);
+    for (let b = 0; b < 3; b += 1) {
+      const bladePivot = new THREE.Group();
+      bladePivot.rotation.z = (b * Math.PI * 2) / 3;
+      this.addShapeMesh(new THREE.BoxGeometry(0.16, 1.35, 0.05), 0xf8fafc, 0, 0.72, 0.16, {}, bladePivot);
+      this.agriTurbine.add(bladePivot);
+    }
+    this.root.add(this.agriTurbine);
+
+    // Motorized Solar Tracker Array beside crop beds (-27.5, -6.5)
+    this.pushBox(this.shadowGeos, 0.24, 2.1, 0.24, TILES.METAL_ACCENT, -27.5, 1.05, -6.5);
+    this.agriSolarPanel = new THREE.Group();
+    this.agriSolarPanel.position.set(-27.5, 2.2, -6.5);
+    this.addShapeMesh(
+      new THREE.BoxGeometry(1.5, 0.08, 1.0),
+      0x1d4ed8,
+      0,
+      0,
+      0,
+      { rx: 0.45, emissive: 0x0284c7, emissiveIntensity: 0.25, metalness: 0.7, roughness: 0.2 },
+      this.agriSolarPanel
+    );
+    this.root.add(this.agriSolarPanel);
+
+    // 2. House-Price ML Valuation Villa (-54, 2) - Swiss A-frame Gable Architecture (house-price-flask-magic)
+    this.pushBox(this.groundGeos, 12.6, 0.2, 13.0, TILES.STONE_PATH, -54, 0.02, 2.6);
+    this.pushBox(this.shadowGeos, 10.6, 0.55, 9.6, TILES.SUNDIAL_STONE, -54, 0.28, 2.0);
+    // Warm cream Villa walls & front veranda wooden deck
+    this.pushBox(this.shadowGeos, 9.8, 3.3, 8.2, TILES.WALL_CREAM, -54, 2.15, 1.6);
+    this.pushBox(this.shadowGeos, 9.8, 0.35, 2.1, TILES.WOOD_OAK, -54, 0.55, 6.4);
+    this.pushBox(this.shadowGeos, 3.2, 0.28, 0.9, TILES.SUNDIAL_STONE, -54, 0.18, 7.6);
+    for (const px of [-58.4, -55.8, -52.2, -49.6]) {
+      this.pushBox(this.shadowGeos, 0.24, 2.7, 0.24, TILES.WOOD_WALNUT, px, 1.9, 7.2);
+    }
+    // Steep stepped Swiss A-Frame Terracotta Gable Roof
+    for (let step = 0; step < 5; step += 1) {
+      const rw = 11.8 - step * 1.45;
+      const rd = 10.8 - step * 1.3;
+      this.pushBox(this.shadowGeos, rw, 0.65, rd, TILES.ROOF_SHINGLE, -54, 4.1 + step * 0.62, 1.8);
+    }
+    // Projecting Front Dormer Skylight Bay facing South
+    this.pushBox(this.shadowGeos, 3.4, 2.1, 2.4, TILES.WALL_CREAM, -54, 4.9, 5.2);
+    this.pushBox(this.shadowGeos, 3.9, 0.5, 2.8, TILES.ROOF_SHINGLE, -54, 6.1, 5.2);
+    this.pushBox(this.shadowGeos, 1.8, 1.3, 0.22, TILES.WINDOW_NIGHT, -54, 4.95, 6.45);
+    // Doors, warm glowing windows & brick chimney on west wall
+    this.pushBox(this.shadowGeos, 1.5, 2.5, 0.25, TILES.DOOR_WOOD, -54, 1.75, 5.78);
+    this.pushBox(this.shadowGeos, 2.0, 1.4, 0.25, TILES.WINDOW_NIGHT, -57.1, 2.2, 5.78);
+    this.pushBox(this.shadowGeos, 2.0, 1.4, 0.25, TILES.WINDOW_NIGHT, -50.9, 2.2, 5.78);
+    this.pushBox(this.shadowGeos, 1.5, 6.8, 1.5, TILES.WALL_BRICK, -58.6, 3.7, 1.5);
+    this.pushBox(this.shadowGeos, 1.85, 0.45, 1.85, TILES.SUNDIAL_STONE, -58.6, 7.25, 1.5);
+    // Glowing Rotating ML Price Valuation Crystal above Villa Peak
+    this.housePriceGem = new THREE.Group();
+    this.housePriceGem.position.set(-54, 8.2, 1.8);
+    this.addShapeMesh(
+      new THREE.OctahedronGeometry(0.75, 0),
+      0xfacc15,
+      0,
+      0,
+      0,
+      { emissive: 0xea580c, emissiveIntensity: 0.7, metalness: 0.5, roughness: 0.25 },
+      this.housePriceGem
+    );
+    this.addShapeMesh(
+      new THREE.TorusGeometry(1.15, 0.08, 6, 18),
+      0x4ade80,
+      0,
+      0,
+      0,
+      { rx: Math.PI / 2, emissive: 0x22c55e, emissiveIntensity: 0.7 },
+      this.housePriceGem
+    );
+    this.root.add(this.housePriceGem);
   }
 
   buildEastTechCampusAndCafe() {
-    // Hoshiko & Byte Cafe Building (31, 6)
+    // 1. Hoshiko Pagoda Tea & Cyber Cafe (31, 6) - Japanese Two-Tier Upswept Pagoda Roof + Shoji Screen
     this.pushBox(this.groundGeos, 18.0, 0.18, 16.0, TILES.SIDEWALK_CURB, 31, -0.01, 10.0);
-    this.pushBox(this.shadowGeos, 12.0, 4.8, 9.0, TILES.WALL_BRICK, 31, 2.4, 6.0);
-    this.pushBox(this.shadowGeos, 12.8, 0.6, 9.8, TILES.METAL_DARK, 31, 5.1, 6.0);
-    this.pushBox(this.shadowGeos, 10.5, 0.35, 2.4, TILES.AWNING_STRIPE, 31, 3.2, 11.4);
-    this.pushBox(this.shadowGeos, 3.2, 1.8, 0.22, TILES.WINDOW_NIGHT, 28, 2.0, 10.55);
-    this.pushBox(this.shadowGeos, 3.2, 1.8, 0.22, TILES.WINDOW_NIGHT, 34, 2.0, 10.55);
-    this.pushBox(this.shadowGeos, 4.2, 1.1, 0.3, TILES.SIGN_TECH_HUB, 31, 4.3, 10.6);
+    this.pushBox(this.shadowGeos, 11.4, 4.3, 8.8, TILES.WALL_BRICK, 31, 2.15, 6.0);
+    // Warm cedar timber lattice framing & backlit shoji windows
+    for (const fx of [25.6, 28.0, 34.0, 36.4]) {
+      this.pushBox(this.shadowGeos, 0.3, 4.3, 0.3, TILES.WOOD_WALNUT, fx, 2.15, 10.5);
+    }
+    this.pushBox(this.shadowGeos, 2.8, 1.9, 0.22, TILES.WINDOW_NIGHT, 28, 2.1, 10.48);
+    this.pushBox(this.shadowGeos, 2.8, 1.9, 0.22, TILES.WINDOW_NIGHT, 34, 2.1, 10.48);
+    this.pushBox(this.shadowGeos, 1.6, 2.6, 0.24, TILES.DOOR_WOOD, 31, 1.35, 10.48);
+    // Lower sweeping Pagoda Eave Roof with upturned scarlet wing accents
+    this.pushBox(this.shadowGeos, 14.2, 0.5, 11.4, TILES.METAL_DARK, 31, 4.55, 6.0);
+    this.pushBox(this.shadowGeos, 15.2, 0.28, 1.2, TILES.ROOF_SHINGLE, 31, 4.88, 11.5);
+    this.pushBox(this.shadowGeos, 15.2, 0.28, 1.2, TILES.ROOF_SHINGLE, 31, 4.88, 0.5);
+    // Second Pagoda Upper Tea Loft + Flared Tiered Peak
+    this.pushBox(this.shadowGeos, 7.6, 2.1, 5.8, TILES.WALL_CREAM, 31, 5.85, 6.0);
+    this.pushBox(this.shadowGeos, 4.8, 0.9, 0.2, TILES.WINDOW_NIGHT, 31, 5.85, 8.95);
+    this.pushBox(this.shadowGeos, 9.8, 0.55, 7.8, TILES.METAL_DARK, 31, 7.15, 6.0);
+    this.pushBox(this.shadowGeos, 6.2, 0.55, 4.4, TILES.ROOF_SHINGLE, 31, 7.7, 6.0);
+    // Rooftop Ceramic Matcha Bowl + Floating Spinning Hoshiko Star Emblem
+    this.addShapeMesh(new THREE.CylinderGeometry(1.05, 0.72, 0.85, 10), 0x4ade80, 31, 8.35, 6.0);
+    this.cafeEmblem = this.addShapeMesh(
+      new THREE.OctahedronGeometry(0.6, 0),
+      0xf472b6,
+      31,
+      9.75,
+      6.0,
+      { emissive: 0xdb2777, emissiveIntensity: 0.75 }
+    );
 
+    // Outdoor Timber Pergola Dining Terrace & Hanging Chochin Lanterns
+    this.pushBox(this.shadowGeos, 10.6, 0.3, 2.4, TILES.AWNING_STRIPE, 31, 3.2, 11.6);
+    for (const px of [26.2, 35.8]) {
+      this.pushBox(this.shadowGeos, 0.24, 3.2, 0.24, TILES.WOOD_WALNUT, px, 1.6, 12.6);
+    }
+    for (const [lx, phase] of [[27.4, 0], [31.0, 2.1], [34.6, 4.2]]) {
+      const lanternPivot = new THREE.Group();
+      lanternPivot.position.set(lx, 3.05, 12.4);
+      this.addShapeMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 4), 0x1e293b, 0, -0.18, 0, {}, lanternPivot);
+      this.addShapeMesh(
+        new THREE.CylinderGeometry(0.24, 0.2, 0.44, 8),
+        0xf43f5e,
+        0,
+        -0.52,
+        0,
+        { emissive: 0xf97316, emissiveIntensity: 0.9 },
+        lanternPivot
+      );
+      lanternPivot.userData.phase = phase;
+      this.root.add(lanternPivot);
+      this.cafeLanterns.push(lanternPivot);
+    }
     for (const tx of [27.5, 34.5]) {
       this.pushBox(this.shadowGeos, 1.4, 0.8, 1.4, TILES.WOOD_OAK, tx, 0.45, 14.0);
       this.pushBox(this.shadowGeos, 0.24, 0.26, 0.24, TILES.SOFA_PILLOW, tx - 0.25, 0.96, 14.0);
@@ -145,26 +358,85 @@ export class CityBuilder {
       this.pushBox(this.shadowGeos, 2.2, 0.25, 2.2, TILES.AWNING_STRIPE, tx, 2.4, 14.0);
       this.pushBox(this.shadowGeos, 0.18, 2.0, 0.18, TILES.METAL_ACCENT, tx, 1.4, 14.0);
     }
-    // Hoshiko Outdoor Espresso Counter & Pastry Case
     this.pushBox(this.shadowGeos, 3.2, 1.05, 0.9, TILES.WOOD_WALNUT, 31, 0.52, 11.1);
     this.pushBox(this.shadowGeos, 0.9, 0.65, 0.65, TILES.METAL_ACCENT, 30.2, 1.35, 11.1);
 
-    // Rescue Rover Test Arena & CrackWise Concrete Bridge Arch (East Campus)
+    // 2. Rescue Rover Test Arena, Helipad & Tactical Aviation Control Tower (53, -2 & 52, 8.5)
     this.pushBox(this.groundGeos, 14.0, 0.2, 14.0, TILES.LAB_TILE, 52, 0.0, 8.5);
+    // Helipad 'H' Circle Apron west of tower (44.5, -2.0)
+    this.addShapeMesh(
+      new THREE.RingGeometry(2.1, 2.5, 16),
+      0xfacc15,
+      44.5,
+      0.06,
+      -2.0,
+      { rx: -Math.PI / 2, emissive: 0xeab308, emissiveIntensity: 0.35, castShadow: false }
+    );
+    this.addShapeMesh(new THREE.BoxGeometry(0.32, 0.05, 2.2), 0xf8fafc, 43.9, 0.05, -2.0, { castShadow: false });
+    this.addShapeMesh(new THREE.BoxGeometry(0.32, 0.05, 2.2), 0xf8fafc, 45.1, 0.05, -2.0, { castShadow: false });
+    this.addShapeMesh(new THREE.BoxGeometry(1.2, 0.05, 0.32), 0xf8fafc, 44.5, 0.05, -2.0, { castShadow: false });
+
+    // CrackWise Concrete Inspection Bridge Arch (57.5, 14.6) + Sweeping Laser Scanner Bar
     this.pushBox(this.shadowGeos, 0.9, 2.6, 1.0, TILES.SUNDIAL_STONE, 57.5, 1.3, 13.0);
     this.pushBox(this.shadowGeos, 0.9, 2.6, 1.0, TILES.SUNDIAL_STONE, 57.5, 1.3, 16.2);
     this.pushBox(this.shadowGeos, 1.0, 0.8, 4.4, TILES.SUNDIAL_STONE, 57.5, 2.9, 14.6);
-    this.pushBox(this.shadowGeos, 6.2, 8.5, 6.2, TILES.BUILDING_CONCRETE, 53, 4.25, -2.0);
-    this.pushBox(this.shadowGeos, 7.0, 1.8, 7.0, TILES.BUILDING_GLASS, 53, 9.4, -2.0);
+    this.crackScanBeam = this.addShapeMesh(
+      new THREE.BoxGeometry(0.14, 0.14, 3.0),
+      0x22d3ee,
+      57.5,
+      1.6,
+      14.6,
+      { emissive: 0x06b6d4, emissiveIntensity: 1.0, castShadow: false }
+    );
 
-    // House-Price ML Mini 3D Model House on East Patio Lawn (spaced clearly from Mailbox & Phone Booth)
-    this.pushBox(this.shadowGeos, 1.1, 0.7, 1.1, TILES.SUNDIAL_STONE, 7.0, 0.35, 12.8);
-    this.pushBox(this.shadowGeos, 0.95, 0.65, 0.85, TILES.WALL_CREAM, 7.0, 1.02, 12.8);
-    this.pushBox(this.shadowGeos, 1.15, 0.35, 1.05, TILES.ROOF_SHINGLE, 7.0, 1.5, 12.8);
+    // Tapered Air-Traffic Control Pylon + Cantilevered Octagonal Glass Observation Cab (53, -2)
+    this.addShapeMesh(new THREE.CylinderGeometry(1.85, 2.75, 7.6, 8), 0x475569, 53, 3.8, -2.0);
+    this.addShapeMesh(
+      new THREE.CylinderGeometry(3.25, 2.25, 2.4, 8),
+      0x38bdf8,
+      53,
+      8.8,
+      -2.0,
+      { transparent: true, opacity: 0.62, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.12, metalness: 0.4 }
+    );
+    this.addShapeMesh(new THREE.CylinderGeometry(3.55, 3.55, 0.55, 8), 0x0f172a, 53, 10.25, -2.0);
+    // Ribbed Arched UAV Hangar Tunnel Wing on east edge of tower
+    this.addShapeMesh(
+      new THREE.CylinderGeometry(2.3, 2.3, 4.2, 10, 1, false, 0, Math.PI),
+      0x64748b,
+      58.5,
+      0.0,
+      -2.0,
+      { ry: Math.PI / 2, metalness: 0.45 }
+    );
+
+    // 360-degree Rotating Radar Dish & Red Obstruction Strobe on ATC Roof
+    this.atcRadar = new THREE.Group();
+    this.atcRadar.position.set(53, 10.8, -2.0);
+    this.addShapeMesh(new THREE.CylinderGeometry(0.18, 0.24, 0.7, 6), 0x94a3b8, 0, 0.25, 0, {}, this.atcRadar);
+    this.addShapeMesh(
+      new THREE.BoxGeometry(2.8, 0.65, 0.28),
+      0xe2e8f0,
+      0,
+      0.75,
+      0,
+      { metalness: 0.65, emissive: 0x38bdf8, emissiveIntensity: 0.25 },
+      this.atcRadar
+    );
+    this.atcStrobe = this.addShapeMesh(
+      new THREE.BoxGeometry(0.32, 0.32, 0.32),
+      0xef4444,
+      0,
+      1.35,
+      0,
+      { emissive: 0xef4444, emissiveIntensity: 1.0 },
+      this.atcRadar
+    );
+    this.root.add(this.atcRadar);
   }
 
   buildDowntownCityAndNasaDome() {
-    // Central City Cobblestone Fountain Plaza (0, 40)
+    // 1. Central City Cobblestone Fountain Plaza (0, 40)
     this.pushBox(this.groundGeos, 34.0, 0.2, 24.0, TILES.SIDEWALK_CURB, 0, -0.01, 42.0);
     this.pushBox(this.groundGeos, 16.0, 0.24, 16.0, TILES.STONE_PATH, 0, 0.02, 40.0);
     this.pushBox(this.shadowGeos, 6.2, 0.8, 6.2, TILES.SUNDIAL_STONE, 0, 0.45, 40.0);
@@ -174,46 +446,298 @@ export class CityBuilder {
     this.pushBox(this.shadowGeos, 3.2, 0.55, 0.8, TILES.WOOD_OAK, -7.5, 0.35, 40.0);
     this.pushBox(this.shadowGeos, 3.2, 0.55, 0.8, TILES.WOOD_OAK, 7.5, 0.35, 40.0);
 
-    // West Downtown: NASA Space Observatory Dome (-32, 45) + Rocket Launchpad (-23.5, 44.5) + Studio Tower (-52, 44)
+    // 2. NASA Space Observatory Dome (-32, 45) + Shuttle Rocket Gantry (-23.5, 44.5)
     this.pushBox(this.groundGeos, 28.0, 0.2, 26.0, TILES.SIDEWALK_CURB, -36, -0.01, 43.0);
-    this.pushBox(this.shadowGeos, 12.0, 8.0, 12.0, TILES.SPACE_DOME, -32, 4.0, 45.0);
-    this.pushBox(this.shadowGeos, 9.0, 3.0, 9.0, TILES.SPACE_DOME, -32, 9.5, 45.0);
-    this.pushBox(this.shadowGeos, 5.5, 2.0, 5.5, TILES.BUILDING_GLASS, -32, 12.0, 45.0);
-    // NASA Pixel Rocket on Launchpad (looptroopnasa2025)
-    this.pushBox(this.shadowGeos, 3.8, 0.4, 3.8, TILES.METAL_DARK, -23.5, 0.2, 44.5);
-    this.pushBox(this.shadowGeos, 1.4, 5.2, 1.4, TILES.FENCE_WHITE, -23.5, 3.2, 44.5);
-    this.pushBox(this.shadowGeos, 0.9, 1.4, 0.9, TILES.ROOF_SHINGLE, -23.5, 6.4, 44.5);
-    this.pushBox(this.shadowGeos, 2.2, 1.0, 0.6, TILES.ROOF_SHINGLE, -23.5, 1.1, 44.5);
-    this.pushBox(this.shadowGeos, 0.6, 1.0, 2.2, TILES.ROOF_SHINGLE, -23.5, 1.1, 44.5);
-    this.pushBox(this.shadowGeos, 0.7, 0.6, 0.7, TILES.LANTERN_GLOW, -23.5, 0.55, 44.5);
+    // Circular Rotunda Base & Buttress Fins
+    this.addShapeMesh(new THREE.CylinderGeometry(5.55, 5.85, 6.4, 16), 0xf1f5f9, -32, 3.2, 45.0, { roughness: 0.4 });
+    this.addShapeMesh(new THREE.CylinderGeometry(5.95, 5.95, 0.65, 16), 0x0f172a, -32, 6.5, 45.0, { metalness: 0.5 });
+    for (let i = 0; i < 6; i += 1) {
+      const ang = (i * Math.PI * 2) / 6;
+      this.addShapeMesh(
+        new THREE.BoxGeometry(0.55, 6.0, 1.1),
+        0xcbd5e1,
+        -32 + Math.cos(ang) * 5.65,
+        3.0,
+        45.0 + Math.sin(ang) * 5.65,
+        { ry: -ang + Math.PI / 2 }
+      );
+    }
+    // Hemispherical Geodesic Planetarium Dome + Optical Shutter Slot + Protruding Sky Telescope
+    this.addShapeMesh(
+      new THREE.SphereGeometry(5.55, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      0xe2e8f0,
+      -32,
+      6.7,
+      45.0,
+      { roughness: 0.32, metalness: 0.35 }
+    );
+    this.addShapeMesh(
+      new THREE.CylinderGeometry(0.62, 0.88, 5.2, 10),
+      0x334155,
+      -32,
+      10.8,
+      42.6,
+      { rx: -0.78, metalness: 0.75, roughness: 0.2 }
+    );
+    this.addShapeMesh(
+      new THREE.CylinderGeometry(0.52, 0.52, 0.25, 10),
+      0x38bdf8,
+      -32,
+      12.7,
+      40.75,
+      { rx: -0.78, emissive: 0x0ea5e9, emissiveIntensity: 0.9 }
+    );
+    // Cylindrical Rocket & Steel Gantry Tower (-23.5, 44.5)
+    this.pushBox(this.shadowGeos, 4.6, 0.45, 4.6, TILES.METAL_DARK, -23.0, 0.22, 44.5);
+    // Lattice Gantry Tower beside pad
+    this.addShapeMesh(new THREE.BoxGeometry(1.1, 7.6, 1.1), 0xdc2626, -21.2, 4.0, 44.5, { wireframe: true });
+    this.addShapeMesh(new THREE.BoxGeometry(2.1, 0.24, 0.5), 0xfacc15, -22.2, 5.5, 44.5);
+    // Streamlined Cylindrical Space Rocket + Twin Boosters + 4 Delta Fins
+    this.addShapeMesh(new THREE.CylinderGeometry(0.75, 0.85, 5.4, 12), 0xf8fafc, -23.6, 3.6, 44.5);
+    this.addShapeMesh(new THREE.ConeGeometry(0.78, 1.75, 12), 0xef4444, -23.6, 7.15, 44.5);
+    for (const bx of [-24.55, -22.65]) {
+      this.addShapeMesh(new THREE.CylinderGeometry(0.28, 0.32, 3.6, 8), 0xe2e8f0, bx, 2.4, 44.5);
+      this.addShapeMesh(new THREE.ConeGeometry(0.29, 0.75, 8), 0xf97316, bx, 4.55, 44.5);
+    }
+    this.addShapeMesh(
+      new THREE.CylinderGeometry(0.5, 0.65, 0.65, 10),
+      0xfacc15,
+      -23.6,
+      0.65,
+      44.5,
+      { emissive: 0xf97316, emissiveIntensity: 0.9 }
+    );
 
-    this.pushBox(this.shadowGeos, 11.0, 12.5, 11.0, TILES.BUILDING_CONCRETE, -52, 6.25, 44.0);
-    this.pushBox(this.shadowGeos, 11.6, 0.8, 11.6, TILES.ROOF_SHINGLE, -52, 12.9, 44.0);
+    // 3. HackSphere 3.0 & TinkerHub Maker Arena (-52, 44) (Cantilevered Asymmetric Esports Hall!)
+    this.pushBox(this.groundGeos, 16.0, 0.2, 16.0, TILES.STONE_PATH, -52, 0.01, 42.5);
+    // Octagonal Podium & Obsidian Main Stage Hall
+    this.addShapeMesh(new THREE.CylinderGeometry(6.2, 6.8, 1.2, 8), 0x1e293b, -52, 0.6, 44.0);
+    this.addShapeMesh(new THREE.BoxGeometry(9.8, 5.8, 9.2), 0x334155, -52, 4.1, 44.5);
+    this.addShapeMesh(
+      new THREE.BoxGeometry(10.3, 0.42, 9.7),
+      0xa855f7,
+      -52,
+      7.1,
+      44.5,
+      { emissive: 0x9333ea, emissiveIntensity: 0.85 }
+    );
+    // Overhanging Cantilevered Glass Mezzanine Pod jutting north toward Plaza + Twin Diagonal Struts
+    this.addShapeMesh(
+      new THREE.BoxGeometry(11.4, 3.6, 10.6),
+      0x0f172a,
+      -52,
+      9.2,
+      42.6,
+      { metalness: 0.55, roughness: 0.3 }
+    );
+    this.addShapeMesh(
+      new THREE.BoxGeometry(9.6, 2.2, 0.3),
+      0x38bdf8,
+      -52,
+      9.2,
+      37.25,
+      { transparent: true, opacity: 0.72, emissive: 0x0284c7, emissiveIntensity: 0.65 }
+    );
+    for (const sx of [-55.6, -48.4]) {
+      this.addShapeMesh(
+        new THREE.CylinderGeometry(0.24, 0.28, 7.6, 6),
+        0xfacc15,
+        sx,
+        4.2,
+        38.8,
+        { rx: -0.28, metalness: 0.6 }
+      );
+    }
+    this.addShapeMesh(
+      new THREE.BoxGeometry(4.4, 3.0, 0.35),
+      0x38bdf8,
+      -52,
+      2.6,
+      39.8,
+      { transparent: true, opacity: 0.68, emissive: 0x7c3aed, emissiveIntensity: 0.55 }
+    );
+    // Rooftop Spinning Golden Hackathon Trophy & Twin Sweeping Stage Spotlights
+    this.hackathonTrophy = new THREE.Group();
+    this.hackathonTrophy.position.set(-52, 12.8, 42.6);
+    this.addShapeMesh(
+      new THREE.CylinderGeometry(1.1, 0.45, 1.5, 8),
+      0xfacc15,
+      0,
+      0.55,
+      0,
+      { emissive: 0xeab308, emissiveIntensity: 0.55, metalness: 0.8 },
+      this.hackathonTrophy
+    );
+    this.addShapeMesh(
+      new THREE.TorusGeometry(1.7, 0.12, 6, 20),
+      0xc084fc,
+      0,
+      0.55,
+      0,
+      { rx: 0.55, emissive: 0xa855f7, emissiveIntensity: 0.8 },
+      this.hackathonTrophy
+    );
+    this.root.add(this.hackathonTrophy);
+    for (const [bx, color] of [[-55.5, 0xa855f7], [-48.5, 0x38bdf8]]) {
+      const cone = this.addShapeMesh(
+        new THREE.ConeGeometry(1.5, 6.2, 8),
+        color,
+        bx,
+        14.0,
+        42.6,
+        { transparent: true, opacity: 0.16, emissive: color, emissiveIntensity: 0.8, castShadow: false }
+      );
+      cone.userData.phase = bx;
+      this.hackathonBeams.push(cone);
+    }
 
-    // East Downtown: GitHub Innovation Tower (32, 45) + Standalone Resume & CV Pavilion (52, 46)
+    // 4. GitHub Innovation Tower (32, 45) - Cascading Diagrid Skyscraper + Mid Sky-Garden + Gyro AI Core
     this.pushBox(this.groundGeos, 28.0, 0.2, 26.0, TILES.SIDEWALK_CURB, 42, -0.01, 44.0);
-    this.pushBox(this.shadowGeos, 12.0, 22.0, 12.0, TILES.BUILDING_GLASS, 32, 11.0, 45.0);
-    this.pushBox(this.shadowGeos, 8.0, 3.2, 8.0, TILES.BUILDING_GLASS, 32, 23.6, 45.0);
-    this.pushBox(this.shadowGeos, 0.6, 5.5, 0.6, TILES.LANTERN_GLOW, 32, 27.5, 45.0);
-    this.pushBox(this.shadowGeos, 6.4, 1.6, 0.35, TILES.SIGN_TECH_HUB, 32, 4.2, 38.9);
+    // Lower Podium & Corner Glowing Cyan Exoskeleton Fins
+    this.pushBox(this.shadowGeos, 12.0, 10.6, 12.0, TILES.BUILDING_GLASS, 32, 5.3, 45.0);
+    this.pushBox(this.shadowGeos, 12.6, 0.45, 3.0, TILES.METAL_DARK, 32, 4.0, 38.2);
+    for (const [fx, fz] of [[25.8, 38.8], [38.2, 38.8], [25.8, 51.2], [38.2, 51.2]]) {
+      this.addShapeMesh(
+        new THREE.BoxGeometry(0.45, 11.0, 0.45),
+        0x38bdf8,
+        fx,
+        5.5,
+        fz,
+        { emissive: 0x0284c7, emissiveIntensity: 0.75 }
+      );
+    }
+    // Mid-Level Sky Garden Terrace (y = 10.7) with pixel greenery
+    this.pushBox(this.shadowGeos, 12.4, 0.55, 12.4, TILES.SUNDIAL_STONE, 32, 10.85, 45.0);
+    for (const [tx, tz] of [[27.0, 40.0], [37.0, 40.0], [27.0, 50.0], [37.0, 50.0]]) {
+      this.addShapeMesh(new THREE.BoxGeometry(1.4, 1.3, 1.4), 0x22c55e, tx, 11.75, tz);
+    }
+    // Upper Tapered Diagrid Tower + Crown Penthouse
+    this.pushBox(this.shadowGeos, 8.6, 10.6, 8.6, TILES.BUILDING_GLASS, 32, 16.4, 45.0);
+    this.pushBox(this.shadowGeos, 5.6, 2.8, 5.6, TILES.METAL_DARK, 32, 23.1, 45.0);
+    // Counter-Rotating Gyroscopic AI Orbital Rings & Pulsing Octocat Beacon Spire
+    this.towerGyroOuter = this.addShapeMesh(
+      new THREE.TorusGeometry(2.6, 0.14, 6, 20),
+      0x38bdf8,
+      32,
+      26.4,
+      45.0,
+      { rx: Math.PI / 3, emissive: 0x0284c7, emissiveIntensity: 0.8 }
+    );
+    this.towerGyroInner = this.addShapeMesh(
+      new THREE.TorusGeometry(1.75, 0.14, 6, 18),
+      0x4ade80,
+      32,
+      26.4,
+      45.0,
+      { ry: Math.PI / 4, emissive: 0x16a34a, emissiveIntensity: 0.85 }
+    );
+    this.addShapeMesh(
+      new THREE.OctahedronGeometry(0.9, 0),
+      0xf8fafc,
+      32,
+      26.4,
+      45.0,
+      { emissive: 0x38bdf8, emissiveIntensity: 0.9 }
+    );
+    this.addShapeMesh(new THREE.CylinderGeometry(0.16, 0.28, 4.0, 6), 0x94a3b8, 32, 28.8, 45.0);
+    this.towerBeacon = this.addShapeMesh(
+      new THREE.BoxGeometry(0.45, 0.45, 0.45),
+      0x4ade80,
+      32,
+      31.0,
+      45.0,
+      { emissive: 0x22c55e, emissiveIntensity: 1.0 }
+    );
 
-    // Separate Standalone Resume & CV Pavilion Lot (52, 46) with Gold Pillars & Glass Lobby
+    // 5. Standalone Resume & CV Pavilion (52, 46) - Neo-Classical Marble Rotunda with Fluted Gold Colonnade & Cupola
     this.pushBox(this.groundGeos, 18.0, 0.24, 18.0, TILES.STONE_PATH, 52, 0.01, 44.5);
-    this.pushBox(this.shadowGeos, 11.0, 10.5, 11.0, TILES.WALL_CREAM, 52, 5.25, 46.0);
-    this.pushBox(this.shadowGeos, 11.8, 1.0, 11.8, TILES.TROPHY_GOLD, 52, 11.0, 46.0);
-    this.pushBox(this.shadowGeos, 4.8, 3.4, 0.4, TILES.BUILDING_GLASS, 52, 1.7, 40.45);
-    this.pushBox(this.shadowGeos, 0.5, 3.8, 0.5, TILES.TROPHY_GOLD, 49.2, 1.9, 40.2);
-    this.pushBox(this.shadowGeos, 0.5, 3.8, 0.5, TILES.TROPHY_GOLD, 54.8, 1.9, 40.2);
+    this.pushBox(this.shadowGeos, 12.6, 0.65, 12.6, TILES.SUNDIAL_STONE, 52, 0.32, 46.0);
+    this.pushBox(this.shadowGeos, 9.6, 8.2, 9.6, TILES.WALL_CREAM, 52, 4.75, 46.0);
+    this.pushBox(this.shadowGeos, 4.8, 3.6, 0.4, TILES.BUILDING_GLASS, 52, 2.45, 41.15);
+    // 8 Cylindrical Fluted Gold-Cream Classical Pillars around Colonnade
+    const pillarCoords = [
+      [46.8, 40.6], [49.4, 40.6], [54.6, 40.6], [57.2, 40.6],
+      [46.8, 45.8], [57.2, 45.8], [46.8, 51.2], [57.2, 51.2],
+    ];
+    for (const [px, pz] of pillarCoords) {
+      this.addShapeMesh(new THREE.CylinderGeometry(0.34, 0.4, 8.3, 10), 0xfde68a, px, 4.8, pz, { metalness: 0.35, roughness: 0.35 });
+    }
+    // Classical Entablature Pediment + Translucent Gold/Emerald Skylight Cupola
+    this.pushBox(this.shadowGeos, 12.0, 1.1, 12.0, TILES.TROPHY_GOLD, 52, 9.5, 46.0);
+    this.addShapeMesh(
+      new THREE.CylinderGeometry(3.4, 3.8, 2.0, 8),
+      0xfef08a,
+      52,
+      11.0,
+      46.0,
+      { transparent: true, opacity: 0.78, emissive: 0xd97706, emissiveIntensity: 0.35 }
+    );
+    this.addShapeMesh(new THREE.ConeGeometry(3.7, 2.4, 8), 0xeab308, 52, 13.2, 46.0, { metalness: 0.65 });
+    // Floating Golden Resume Diploma Scroll Emblem out front above Portico
+    this.resumeScrollEmblem = new THREE.Group();
+    this.resumeScrollEmblem.position.set(52, 6.2, 40.0);
+    this.addShapeMesh(
+      new THREE.CylinderGeometry(0.32, 0.32, 1.4, 10),
+      0xfef9c3,
+      0,
+      0,
+      0,
+      { rz: Math.PI / 2, emissive: 0xfacc15, emissiveIntensity: 0.45 },
+      this.resumeScrollEmblem
+    );
+    this.addShapeMesh(
+      new THREE.TorusGeometry(0.38, 0.08, 6, 12),
+      0xeab308,
+      0,
+      0,
+      0,
+      { ry: Math.PI / 2, emissive: 0xca8a04, emissiveIntensity: 0.6 },
+      this.resumeScrollEmblem
+    );
+    this.root.add(this.resumeScrollEmblem);
   }
 
   buildNorthMunnarTeaHills() {
-    // Munnar Scenic Viewpoint Gazebo (0, -28)
-    this.pushBox(this.shadowGeos, 5.2, 0.4, 5.2, TILES.SUNDIAL_STONE, 0, 0.2, -28.0);
-    for (const [gx, gz] of [[-2.0, -30.0], [2.0, -30.0], [-2.0, -26.0], [2.0, -26.0]]) {
-      this.pushBox(this.shadowGeos, 0.35, 3.2, 0.35, TILES.WOOD_WALNUT, gx, 1.8, gz);
+    // Munnar Scenic Heritage Mandapam Gazebo (0, -28) - Octagonal Kerala Pavilion + Eco Windmill
+    this.addShapeMesh(new THREE.CylinderGeometry(3.4, 3.8, 0.55, 8), 0x94a3b8, 0, 0.28, -28.0);
+    for (let i = 0; i < 6; i += 1) {
+      const ang = (i * Math.PI * 2) / 6;
+      const gx = Math.cos(ang) * 2.55;
+      const gz = -28.0 + Math.sin(ang) * 2.55;
+      this.addShapeMesh(new THREE.CylinderGeometry(0.18, 0.2, 3.3, 6), 0x78350f, gx, 2.15, gz);
     }
-    this.pushBox(this.shadowGeos, 5.8, 0.55, 5.8, TILES.ROOF_SHINGLE, 0, 3.6, -28.0);
-    this.pushBox(this.shadowGeos, 3.6, 0.55, 3.6, TILES.ROOF_SHINGLE, 0, 4.15, -28.0);
+    this.addShapeMesh(new THREE.ConeGeometry(4.1, 1.75, 8), 0x991b1b, 0, 4.5, -28.0);
+    this.addShapeMesh(new THREE.ConeGeometry(2.5, 1.35, 8), 0xb91c1c, 0, 5.75, -28.0);
+    this.addShapeMesh(
+      new THREE.SphereGeometry(0.35, 8, 6),
+      0xfacc15,
+      0,
+      6.6,
+      -28.0,
+      { emissive: 0xeab308, emissiveIntensity: 0.5, metalness: 0.7 }
+    );
+    // Swaying warm lanterns under gazebo eaves
+    for (const [lx, lz, ph] of [[-2.4, -25.8, 0], [2.4, -25.8, 2.1]]) {
+      const lan = new THREE.Group();
+      lan.position.set(lx, 3.65, lz);
+      this.addShapeMesh(new THREE.BoxGeometry(0.28, 0.4, 0.28), 0xfbbf24, 0, -0.35, 0, { emissive: 0xf59e0b, emissiveIntensity: 0.9 }, lan);
+      lan.userData.phase = ph;
+      this.root.add(lan);
+      this.munnarLanterns.push(lan);
+    }
+
+    // Scenic Eco-Windmill overlooking Munnar Tea Slopes (9.5, -29)
+    this.addShapeMesh(new THREE.CylinderGeometry(0.45, 0.85, 5.2, 6), 0xfef3c7, 9.5, 2.6, -29.0);
+    this.addShapeMesh(new THREE.ConeGeometry(0.95, 0.9, 6), 0x92400e, 9.5, 5.5, -29.0);
+    this.munnarWindmill = new THREE.Group();
+    this.munnarWindmill.position.set(9.5, 4.6, -28.2);
+    for (let s = 0; s < 4; s += 1) {
+      const sail = new THREE.Group();
+      sail.rotation.z = (s * Math.PI) / 2;
+      this.addShapeMesh(new THREE.BoxGeometry(0.35, 1.85, 0.08), 0xfde68a, 0.14, 1.0, 0, {}, sail);
+      this.munnarWindmill.add(sail);
+    }
+    this.root.add(this.munnarWindmill);
 
     // Terraced Tea Bushes flanking the Gazebo
     for (const tx of [-14, -8, 8, 14, -22, 22]) {
@@ -252,6 +776,39 @@ export class CityBuilder {
     for (const sx of [-28, -20, -14, 14, 20, 28, 40]) {
       this.pushBox(this.shadowGeos, 1.3, 0.7, 1.1, TILES.LEAF_OAK, sx, 0.35, 17.5);
       this.pushBox(this.shadowGeos, 1.3, 0.7, 1.1, TILES.LEAF_OAK, sx, 0.35, 30.6);
+    }
+  }
+
+  buildVisionSafeOverpassGantry() {
+    // High-clearance VisionSafe AI Highway Overpass Gantry (-16, 24) above car lanes
+    this.addShapeMesh(new THREE.BoxGeometry(0.65, 5.0, 0.65), 0x334155, -16.0, 2.5, 18.1, { metalness: 0.55 });
+    this.addShapeMesh(new THREE.BoxGeometry(0.65, 5.0, 0.65), 0x334155, -16.0, 2.5, 30.4, { metalness: 0.55 });
+    this.addShapeMesh(new THREE.BoxGeometry(0.95, 0.65, 13.0), 0x1e293b, -16.0, 5.0, 24.25, { metalness: 0.6 });
+    this.addShapeMesh(
+      new THREE.BoxGeometry(1.05, 0.16, 12.6),
+      0x22c55e,
+      -16.0,
+      4.68,
+      24.25,
+      { emissive: 0x16a34a, emissiveIntensity: 0.8 }
+    );
+    const gantrySign = this.createSignBoardMesh('VISIONSAFE AI', 'SMART ROAD SAFETY', '#22d3ee', '#090d16', 5.2, 1.05);
+    gantrySign.rotation.y = Math.PI / 2;
+    gantrySign.position.set(-16.0, 5.85, 24.25);
+    this.root.add(gantrySign);
+
+    for (const lz of [22.0, 26.0]) {
+      this.addShapeMesh(new THREE.BoxGeometry(0.75, 0.4, 0.75), 0x0f172a, -16.0, 4.5, lz);
+      const beam = this.addShapeMesh(
+        new THREE.ConeGeometry(1.1, 3.2, 8),
+        0x38bdf8,
+        -16.0,
+        2.9,
+        lz,
+        { transparent: true, opacity: 0.14, emissive: 0x0ea5e9, emissiveIntensity: 0.7, castShadow: false }
+      );
+      beam.userData.phase = lz;
+      this.visionScanCones.push(beam);
     }
   }
 
@@ -336,20 +893,35 @@ export class CityBuilder {
     this.agriDrone.add(aBody, aScan);
     this.root.add(this.agriDrone);
 
-    // 3. NASA Observatory Rotating Satellite Dish + Orbiting Planet
+    // 3. NASA Observatory Rotating Satellite Dish + Ringed Orbiting Exoplanet
     this.nasaDish = new THREE.Group();
-    this.nasaDish.position.set(-32, 13.8, 45);
+    this.nasaDish.position.set(-29.5, 11.4, 48.2);
     const dish = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 0.5, 1.8),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 })
+      new THREE.BoxGeometry(2.4, 0.45, 1.6),
+      this.getMat(0xe2e8f0, { metalness: 0.7, roughness: 0.25 })
     );
     dish.rotation.x = 0.45;
     this.nasaDish.add(dish);
     this.root.add(this.nasaDish);
 
-    this.orbitPlanet = new THREE.Mesh(
-      new THREE.BoxGeometry(1.1, 1.1, 1.1),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, flatShading: true })
+    this.orbitPlanet = new THREE.Group();
+    this.addShapeMesh(
+      new THREE.SphereGeometry(0.62, 10, 8),
+      0x38bdf8,
+      0,
+      0,
+      0,
+      { emissive: 0x0284c7, emissiveIntensity: 0.55 },
+      this.orbitPlanet
+    );
+    this.addShapeMesh(
+      new THREE.TorusGeometry(1.08, 0.12, 6, 18),
+      0xfde047,
+      0,
+      0,
+      0,
+      { rx: 1.15, ry: 0.35, emissive: 0xeab308, emissiveIntensity: 0.45 },
+      this.orbitPlanet
     );
     this.root.add(this.orbitPlanet);
   }
@@ -462,6 +1034,7 @@ export class CityBuilder {
   }
 
   makeSignTexture(title, sub, accentColor, bgColor = '#0b1120') {
+    if (typeof document === 'undefined') return null;
     const cvs = document.createElement('canvas');
     cvs.width = 512;
     cvs.height = 160;
@@ -500,20 +1073,22 @@ export class CityBuilder {
    */
   createSignBoardMesh(title, sub, accentColor, bgColor = '#0b1120', width = 3.4, height = 1.02) {
     const group = new THREE.Group();
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.3, flatShading: true });
+    const frameMat = this.getMat(0x1e293b, { roughness: 0.45, metalness: 0.3 });
     const housing = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.14), frameMat);
     housing.castShadow = true;
+    group.add(housing);
 
     const tex = this.makeSignTexture(title, sub, accentColor, bgColor);
-    const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+    if (tex) {
+      const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+      const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.08, height - 0.08), faceMat);
+      frontFace.position.z = 0.08;
+      const backFace = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.08, height - 0.08), faceMat);
+      backFace.position.z = -0.08;
+      backFace.rotation.y = Math.PI;
+      group.add(frontFace, backFace);
+    }
 
-    const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.08, height - 0.08), faceMat);
-    frontFace.position.z = 0.08;
-    const backFace = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.08, height - 0.08), faceMat);
-    backFace.position.z = -0.08;
-    backFace.rotation.y = Math.PI;
-
-    group.add(housing, frontFace, backFace);
     return group;
   }
 
@@ -617,12 +1192,14 @@ export class CityBuilder {
 
   buildRepoDistrictBillboards() {
     const signs = [
-      { title: 'AGRIVISION AI', sub: 'CROP & FARM LAB', x: -34, y: 2.3, z: -3.2, color: '#22c55e' },
-      { title: 'MUNNAR HILLS', sub: 'EARTH BLOOM TOUR', x: 0, y: 3.85, z: -25.1, color: '#4ade80' },
-      { title: 'HOSHIKO CAFE', sub: 'FOOD & STORIES', x: 31, y: 5.5, z: 10.7, color: '#f472b6' },
-      { title: 'RESCUE ROVER', sub: 'ESP32 & UAV LAB', x: 49, y: 2.5, z: 2.5, color: '#facc15' },
-      { title: 'NASA SPACE HUB', sub: 'LOOPTROOP 2025', x: -32, y: 2.8, z: 38.6, color: '#38bdf8' },
-      { title: 'HOUSE PRICE ML', sub: 'FLASK PREDICTOR', x: 7.0, y: 2.2, z: 14.3, color: '#fb923c' },
+      { title: 'HOUSE-PRICE ML VILLA', sub: 'FLASK PRICE PREDICTOR', x: -54, y: 2.5, z: 7.4, color: '#facc15' },
+      { title: 'AGRIVISION BIO-DOME', sub: 'CROP AI & SILO LAB', x: -34, y: 2.3, z: -3.2, color: '#22c55e' },
+      { title: 'MUNNAR MANDAPAM', sub: 'EARTH BLOOM HILLS', x: 0, y: 3.9, z: -24.5, color: '#4ade80' },
+      { title: 'HOSHIKO PAGODA CAFE', sub: 'HOSHIKO · FOOD STORIES', x: 31, y: 5.5, z: 10.9, color: '#f472b6' },
+      { title: 'RESCUE ROVER & ATC', sub: 'ESP32 · CRACKWISE AI', x: 49, y: 2.5, z: 2.5, color: '#facc15' },
+      { title: 'NASA OBSERVATORY', sub: 'LOOPTROOP ROCKET 2025', x: -32, y: 2.8, z: 38.6, color: '#38bdf8' },
+      { title: 'HACKSPHERE ARENA', sub: 'HACKATHONS · FOSS BOT', x: -52, y: 3.4, z: 37.3, color: '#c084fc' },
+      { title: 'GITHUB TOWER · REPOS', sub: 'PORTFOLIO & MEIYON AI', x: 32, y: 4.5, z: 38.2, color: '#38bdf8' },
     ];
 
     for (const s of signs) {
@@ -699,10 +1276,10 @@ export class CityBuilder {
     this.root.add(kiosk);
 
     // 5. Dedicated Standalone Resume & CV Pavilion Signs at (52.0, 46.0)
-    const resumeFacade = this.createSignBoardMesh('RESUME & CV HALL', 'UPLOAD OR VIEW PDF [E]', '#facc15', '#172554', 4.6, 1.2);
-    resumeFacade.position.set(52.0, 4.3, 40.3);
-    const resumeRoofSign = this.createSignBoardMesh('MOHIL C RESUME', 'SEPARATE CAREER OFFICE', '#ffffff', '#0f172a', 5.2, 1.1);
-    resumeRoofSign.position.set(52.0, 12.1, 40.3);
+    const resumeFacade = this.createSignBoardMesh('RESUME & CV ROTUNDA', 'SEPARATE CAREER HALL [E]', '#facc15', '#172554', 4.8, 1.15);
+    resumeFacade.position.set(52.0, 4.6, 40.2);
+    const resumeRoofSign = this.createSignBoardMesh('MOHIL C RESUME', 'UPLOAD / DOWNLOAD PDF', '#ffffff', '#0f172a', 5.4, 1.1);
+    resumeRoofSign.position.set(52.0, 11.4, 40.2);
     this.root.add(resumeFacade, resumeRoofSign);
 
     // 6. Road Directional Wayfinding Signposts along VisionSafe Ave
@@ -811,11 +1388,68 @@ export class CityBuilder {
     }
     if (this.orbitPlanet) {
       this.orbitPlanet.position.set(
-        -32 + Math.cos(elapsed * 0.9) * 6.5,
-        15.2 + Math.sin(elapsed * 1.3) * 0.6,
-        45 + Math.sin(elapsed * 0.9) * 6.5
+        -32 + Math.cos(elapsed * 0.9) * 7.2,
+        14.6 + Math.sin(elapsed * 1.3) * 0.65,
+        45 + Math.sin(elapsed * 0.9) * 7.2
       );
       this.orbitPlanet.rotation.y = elapsed * 1.2;
+    }
+
+    // Project Building Animated 3D Expressions
+    if (this.agriTurbine) {
+      this.agriTurbine.rotation.z = -elapsed * 2.8;
+    }
+    if (this.agriSolarPanel) {
+      this.agriSolarPanel.rotation.y = Math.sin(elapsed * 0.45) * 0.5;
+    }
+    if (this.housePriceGem) {
+      this.housePriceGem.rotation.y = elapsed * 1.6;
+      this.housePriceGem.position.y = 8.2 + Math.sin(elapsed * 2.2) * 0.25;
+    }
+    if (this.cafeEmblem) {
+      this.cafeEmblem.rotation.y = elapsed * 1.5;
+      this.cafeEmblem.position.y = 9.75 + Math.sin(elapsed * 2.5) * 0.2;
+    }
+    for (const lan of this.cafeLanterns) {
+      lan.rotation.z = Math.sin(elapsed * 2.4 + lan.userData.phase) * 0.14;
+      lan.rotation.x = Math.cos(elapsed * 1.9 + lan.userData.phase) * 0.08;
+    }
+    if (this.atcRadar) {
+      this.atcRadar.rotation.y = elapsed * 1.65;
+    }
+    if (this.atcStrobe) {
+      this.atcStrobe.visible = Math.sin(elapsed * 6.5) > 0;
+    }
+    if (this.crackScanBeam) {
+      this.crackScanBeam.position.y = 1.4 + Math.sin(elapsed * 3.0) * 1.15;
+    }
+    if (this.hackathonTrophy) {
+      this.hackathonTrophy.rotation.y = elapsed * 1.35;
+      this.hackathonTrophy.position.y = 12.8 + Math.sin(elapsed * 2.0) * 0.28;
+    }
+    for (const beam of this.hackathonBeams) {
+      beam.rotation.z = Math.sin(elapsed * 1.3 + beam.userData.phase) * 0.35;
+    }
+    if (this.towerGyroOuter && this.towerGyroInner) {
+      this.towerGyroOuter.rotation.y = elapsed * 1.1;
+      this.towerGyroOuter.rotation.x = Math.PI / 3 + Math.sin(elapsed * 0.7) * 0.25;
+      this.towerGyroInner.rotation.z = -elapsed * 1.5;
+    }
+    if (this.towerBeacon) {
+      this.towerBeacon.visible = Math.sin(elapsed * 4.5) > -0.2;
+    }
+    if (this.resumeScrollEmblem) {
+      this.resumeScrollEmblem.rotation.y = elapsed * 1.25;
+      this.resumeScrollEmblem.position.y = 6.2 + Math.sin(elapsed * 2.3) * 0.22;
+    }
+    if (this.munnarWindmill) {
+      this.munnarWindmill.rotation.z = -elapsed * 1.9;
+    }
+    for (const lan of this.munnarLanterns) {
+      lan.rotation.z = Math.sin(elapsed * 2.1 + lan.userData.phase) * 0.12;
+    }
+    for (const cone of this.visionScanCones) {
+      cone.rotation.z = Math.sin(elapsed * 2.2 + cone.userData.phase) * 0.24;
     }
 
     // Smart VisionSafe traffic signal updated above

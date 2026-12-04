@@ -67,4 +67,31 @@ describe('Room detection, collision clamping, and proximity triggers', () => {
     expect(findNearestTrigger(sofa.x, sofa.z)?.id).toBe('sofa');
     expect(findNearestTrigger(0, 16.5)).toBeNull();
   });
+
+  it('connects every city project building to a dedicated trigger and keeps VisionSafe Avenue clear under gantry', () => {
+    const expectedIds = [
+      'house-price-villa',
+      'agrivision-farm',
+      'munnar-overlook',
+      'cafe-counter',
+      'rover-arena',
+      'nasa-observatory',
+      'hackathon-hall',
+      'innovation-tower',
+      'resume-center',
+      'visionsafe-gantry',
+    ];
+    for (const id of expectedIds) {
+      const t = INTERACTIVE_TRIGGERS.find((item) => item.id === id);
+      expect(t).toBeTruthy();
+      expect(findNearestTrigger(t.x, t.z)?.id).toBe(id);
+    }
+
+    // Traffic lanes at z=22 and z=26 must pass unobstructed underneath the VisionSafe AI Gantry at x=-16
+    for (const zLane of [22.0, 26.0]) {
+      const pass = resolvePlayerCollisions(-16.0, zLane);
+      expect(pass.x).toBeCloseTo(-16.0, 4);
+      expect(pass.z).toBeCloseTo(zLane, 4);
+    }
+  });
 });

@@ -221,7 +221,15 @@ export class AvatarBuilder {
     this.celebrateTimer = Math.max(this.celebrateTimer || 0, duration);
   }
 
-  updateAnimation(dt, isMoving, targetAngle, physicsState = null, isPilotingDrone = false, ridingVehicle = null) {
+  updateAnimation(
+    dt,
+    isMoving,
+    targetAngle,
+    physicsState = null,
+    isPilotingDrone = false,
+    ridingVehicle = null,
+    headLookWorldAngle = null
+  ) {
     this.isMoving = isMoving;
     this.hiddenByTaxi = ridingVehicle === 'taxi';
     const visible = !this.hiddenByCamera && !this.hiddenByTaxi;
@@ -342,10 +350,23 @@ export class AvatarBuilder {
         // Joyful wave expression when discovering a station or boarding!
         this.parts.rightArmPivot.rotation.x = -2.45;
         this.parts.rightArmPivot.rotation.z = Math.sin(this.walkTime * 8) * 0.35 - 0.25;
+        this.parts.headGroup.rotation.z = Math.sin(this.walkTime * 4) * 0.08;
         this.modelGroup.position.y = Math.abs(Math.sin(this.walkTime * 6)) * 0.14;
       } else {
         this.parts.rightArmPivot.rotation.x *= 1 - damp;
         this.parts.rightArmPivot.rotation.z *= 1 - damp;
+        this.parts.torsoGroup.rotation.x *= 1 - damp;
+        this.parts.headGroup.rotation.z *= 1 - damp;
+        // Subtle head look-at interest toward nearby landmark + calm breathing motion
+        let desiredHeadYaw = 0;
+        if (headLookWorldAngle !== null && headLookWorldAngle !== undefined) {
+          let rel = headLookWorldAngle - this.facingAngle;
+          while (rel > Math.PI) rel -= Math.PI * 2;
+          while (rel < -Math.PI) rel += Math.PI * 2;
+          desiredHeadYaw = Math.max(-0.65, Math.min(0.65, rel));
+        }
+        this.parts.headGroup.rotation.y += (desiredHeadYaw - this.parts.headGroup.rotation.y) * Math.min(1, dt * 6);
+        this.parts.torsoGroup.scale.y = 1 + Math.sin(this.walkTime) * 0.025;
         this.modelGroup.position.y = Math.sin(this.walkTime) * 0.015;
       }
       this.parts.torsoGroup.rotation.x *= 1 - damp;

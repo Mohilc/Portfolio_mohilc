@@ -176,17 +176,19 @@ export const FURNITURE_COLLIDERS = [
   { id: 'fence-e-north', x: 18.0, z: -6.0, w: 0.5, d: 16.0 },
   { id: 'fence-e-south', x: 18.0, z: 13.0, w: 0.5, d: 10.0 },
 
-  // Neighbor & Repo-Themed City Landmarks
-  { id: 'col-neighbor-cottage', x: -54.0, z: 2.0, w: 11.0, d: 10.0 },
-  { id: 'col-agrivision-shed', x: -34.0, z: -9.5, w: 6.5, d: 4.5 },
+  // Cozy Repo-Themed City Landmarks (Every building maps to a GitHub project!)
+  { id: 'col-house-price-villa', x: -54.0, z: 2.0, w: 11.4, d: 10.4 },
+  { id: 'col-agrivision-shed', x: -35.6, z: -9.5, w: 10.6, d: 4.6 },
   { id: 'col-byte-cafe', x: 31.0, z: 6.0, w: 12.0, d: 9.0 },
   { id: 'col-drone-tower', x: 53.0, z: -2.0, w: 6.5, d: 6.5 },
   { id: 'col-city-fountain', x: 0.0, z: 40.0, w: 6.2, d: 6.2 },
   { id: 'col-nasa-dome', x: -32.0, z: 45.0, w: 12.0, d: 12.0 },
-  { id: 'col-west-studio', x: -52.0, z: 44.0, w: 11.0, d: 11.0 },
+  { id: 'col-hackathon-hall', x: -52.0, z: 44.0, w: 11.6, d: 11.6 },
   { id: 'col-github-tower', x: 32.0, z: 45.0, w: 12.0, d: 12.0 },
-  { id: 'col-east-office', x: 52.0, z: 46.0, w: 11.0, d: 11.0 },
+  { id: 'col-east-office', x: 52.0, z: 46.0, w: 12.2, d: 12.2 },
   { id: 'col-munnar-gazebo', x: 0.0, z: -28.0, w: 5.0, d: 5.0 },
+  { id: 'col-visionsafe-gantry-n', x: -16.0, z: 18.1, w: 0.7, d: 0.7 },
+  { id: 'col-visionsafe-gantry-s', x: -16.0, z: 30.4, w: 0.7, d: 0.7 },
 ];
 
 export const INTERACTIVE_TRIGGERS = [
@@ -314,9 +316,9 @@ export const INTERACTIVE_TRIGGERS = [
   {
     id: 'mailbox',
     roomId: 'patio',
-    title: 'HOUSE-PRICE ML & GITHUB SIGN',
-    prompt: 'Inspect house-price-flask-magic ML repo or switch GitHub user',
-    kind: 'house_price_ml',
+    title: 'GITHUB MAILBOX & SWITCH',
+    prompt: 'Load live GitHub stats for any username or inspect House-Price ML',
+    kind: 'github_connect',
     x: 4.8,
     z: 14.3,
     radius: 2.2,
@@ -487,6 +489,39 @@ export const INTERACTIVE_TRIGGERS = [
     z: 37.5,
     radius: 3.0,
     markerPos: [52.0, 4.2, 39.5],
+  },
+  {
+    id: 'house-price-villa',
+    roomId: 'city-park',
+    title: 'HOUSE-PRICE ML VILLA',
+    prompt: 'Open house-price-flask-magic & Price-Predictor ML repos',
+    kind: 'house_price_ml',
+    x: -54.0,
+    z: 8.8,
+    radius: 2.8,
+    markerPos: [-54.0, 4.0, 7.6],
+  },
+  {
+    id: 'hackathon-hall',
+    roomId: 'downtown-skyline',
+    title: 'HACKSPHERE & TINKERHUB HALL',
+    prompt: 'Open HackSphere 3.0, UselessProjects & FOSS Bot builds',
+    kind: 'hackathons',
+    x: -52.0,
+    z: 36.2,
+    radius: 2.9,
+    markerPos: [-52.0, 4.2, 38.0],
+  },
+  {
+    id: 'visionsafe-gantry',
+    roomId: 'avenue',
+    title: 'VISIONSAFE AI SMART GANTRY',
+    prompt: 'Inspect VisionSafeAIRoadAssistant & VisionAidAISafetygent',
+    kind: 'visionsafe_ave',
+    x: -16.0,
+    z: 29.1,
+    radius: 2.5,
+    markerPos: [-16.0, 4.9, 29.8],
   },
 ];
 

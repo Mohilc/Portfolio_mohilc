@@ -115,5 +115,29 @@ describe('VehicleSystem (Cycle, Motorbike & Autonomous Taxi)', () => {
     expect(gateDrop).toBe(true);
     expect(arrivedTitle).toContain('Front Gate');
     expect(system.vehicles.taxi.z).toBeGreaterThan(11.5);
+
+    // Routing to newly converted West Downtown HackSphere Arena and House-Price ML Villa
+    for (const target of [
+      { x: -52, z: 36.2, title: 'HACKSPHERE ARENA' },
+      { x: -54, z: 8.8, title: 'HOUSE-PRICE ML VILLA' },
+    ]) {
+      let reached = false;
+      system.sendTaxiToDestination(target);
+      for (let i = 0; i < 240; i += 1) {
+        system.step(
+          0.05,
+          { playerPos: { x: system.vehicles.taxi.x, z: system.vehicles.taxi.z } },
+          {
+            onTaxiArrived: () => {
+              reached = true;
+            },
+          }
+        );
+        expect(isInsideHouseNoVehicleZone(system.vehicles.taxi.x, system.vehicles.taxi.z)).toBe(false);
+        if (reached) break;
+      }
+      expect(reached).toBe(true);
+      expect(Math.hypot(system.vehicles.taxi.x - target.x, system.vehicles.taxi.z - target.z)).toBeLessThan(2.5);
+    }
   });
 });

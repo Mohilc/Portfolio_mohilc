@@ -42,6 +42,7 @@ export class HouseBuilder {
     this.swayCanopies = [];
     this.robotArmBase = null;
     this.robotArmUpper = null;
+    this.labExhaustFan = null;
 
     this.dynamicBookGroup = new THREE.Group();
     this.dynamicBookGroup.name = 'DynamicGitHubBooks';
@@ -146,14 +147,18 @@ export class HouseBuilder {
     doorL.userData.isWallAttachment = true;
     doorR.userData.isWallAttachment = true;
 
-    // Wall Posters
+    // Wall Posters + Porch Sconces framing main archway
     const posterL = this.makeAtlasBox(1.8, 1.4, 0.12, TILES.POSTER_AI, -2.5, 2.7, -9.65, this.root);
     const posterR = this.makeAtlasBox(1.8, 1.4, 0.12, TILES.POSTER_UAV, 2.5, 2.7, -9.65, this.root);
+    const sconceL = this.makeAtlasBox(0.32, 0.45, 0.3, TILES.LANTERN_GLOW, -2.4, 2.35, 10.42, this.root);
+    const sconceR = this.makeAtlasBox(0.32, 0.45, 0.3, TILES.LANTERN_GLOW, 2.4, 2.35, 10.42, this.root);
     posterL.userData.isWallAttachment = true;
     posterR.userData.isWallAttachment = true;
+    sconceL.userData.isWallAttachment = true;
+    sconceR.userData.isWallAttachment = true;
 
     this.northAttachments = [winL, winR, posterL, posterR];
-    this.southAttachments = [doorTop, doorL, doorR];
+    this.southAttachments = [doorTop, doorL, doorR, sconceL, sconceR];
   }
 
   buildRoofTrim() {
@@ -331,8 +336,32 @@ export class HouseBuilder {
     this.makeAtlasBox(4.0, 0.25, 2.8, TILES.STONE_PATH, -10.5, 0.08, 12.6, this.root, false);
     this.pondWaterMesh = this.makeAtlasBox(3.4, 0.28, 2.2, TILES.WATER_POND, -10.5, 0.09, 12.6, this.root, false);
 
-    // Traditional Onam Pookalam Mosaic on Front Porch (mohil-c-mbc-pookalam-24)
-    this.makeAtlasBox(2.4, 0.06, 2.4, TILES.POOKALAM_TILE, 0, 0.08, 12.2, this.root, false);
+    // Traditional Layered 3D Onam Pookalam Floral Mandala on Front Lawn (mohil-c-mbc-pookalam-24)
+    this.makeAtlasBox(2.5, 0.06, 2.5, TILES.POOKALAM_TILE, 0, 0.08, 12.2, this.root, false);
+    const outerRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.18, 1.24, 0.08, 8),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.65, flatShading: true })
+    );
+    outerRing.position.set(0, 0.12, 12.2);
+    const midRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.76, 0.82, 0.1, 8),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55, flatShading: true })
+    );
+    midRing.position.set(0, 0.15, 12.2);
+    const innerGem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.38, 0.14, 8),
+      new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0xdb2777, emissiveIntensity: 0.35, flatShading: true })
+    );
+    innerGem.position.set(0, 0.19, 12.2);
+    this.root.add(outerRing, midRing, innerGem);
+
+    // Exterior AI Lab GPU Cooling Vent Turbine mounted on East Wall (12.35, 2.1, -4.8)
+    this.makeAtlasBox(0.28, 1.1, 1.1, TILES.METAL_DARK, 12.32, 2.1, -4.8);
+    this.labExhaustFan = new THREE.Group();
+    this.labExhaustFan.position.set(12.5, 2.1, -4.8);
+    this.makeAtlasBox(0.06, 0.82, 0.14, TILES.METAL_ACCENT, 0, 0, 0, this.labExhaustFan);
+    this.makeAtlasBox(0.06, 0.14, 0.82, TILES.METAL_ACCENT, 0, 0, 0, this.labExhaustFan);
+    this.root.add(this.labExhaustFan);
 
     // Potted Pixel Plants inside Living Lounge & Study
     const plantSpots = [
@@ -542,10 +571,13 @@ export class HouseBuilder {
       item.group.rotation.z = Math.sin(elapsed * 1.6 + item.phase) * 0.035;
     }
 
-    // Lab Articulating Robotic Arm
+    // Lab Articulating Robotic Arm & Exterior AI Cooling Exhaust Fan
     if (this.robotArmBase && this.robotArmUpper) {
       this.robotArmBase.rotation.y = Math.sin(elapsed * 1.2) * 0.65;
       this.robotArmUpper.rotation.x = -0.25 + Math.sin(elapsed * 2.4) * 0.35;
+    }
+    if (this.labExhaustFan) {
+      this.labExhaustFan.rotation.x = elapsed * 12;
     }
   }
 

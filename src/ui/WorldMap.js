@@ -259,15 +259,15 @@ export class WorldMap {
     mapRect(0, -34, 128, 36, '#285925');
     mapRect(0, -28, 5, 5, '#8b3438'); // Munnar Gazebo
 
-    // AgriVision Farm & Sports Park (West)
-    mapRect(-34, -7.5, 14, 7, '#22c55e');
+    // AgriVision Bio-Dome & Silo + Sports Park + House-Price ML Villa (West)
+    mapRect(-35.6, -9.5, 11, 5, '#22c55e');
     mapRect(-34, 4, 16, 14, '#15803d');
-    mapRect(-54, 2, 11, 10, '#e8dcc8'); // Neighbor Cottage
+    mapRect(-54, 2, 11.4, 10.4, '#f59e0b'); // House-Price ML Valuation Villa
 
-    // Hoshiko Cafe & Rescue Rover Arena (East)
-    mapRect(31, 6, 12, 9, '#b45a46');
+    // Hoshiko Pagoda Cafe & Rescue Rover Arena + ATC Tower (East)
+    mapRect(31, 6, 14, 10, '#f43f5e');
     mapRect(52, 8.5, 14, 14, '#94a3b8');
-    mapRect(53, -2, 6.5, 6.5, '#cbd5e1');
+    mapRect(53, -2, 6.5, 6.5, '#38bdf8');
 
     // Homestead Yard & Pond
     mapRect(0, 2, 36, 32, '#4c943e');
@@ -296,22 +296,23 @@ export class WorldMap {
       ctx.restore();
     }
 
-    // VisionSafe AI Avenue & South Boulevard
+    // VisionSafe AI Avenue, Smart Overpass Gantry & South Boulevard
     mapRect(0, 24, 132, 8, '#1e293b');
     mapRect(0, 24, 132, 0.8, '#facc15');
+    mapRect(-16, 24, 1.4, 12, '#22d3ee'); // VisionSafe AI Highway Gantry
     mapRect(0, 59, 132, 6, '#1e293b');
     for (const cx of [-34, 0, 31]) {
       mapRect(cx, 24, 4.4, 7.8, '#e2e8f0');
     }
 
-    // Downtown City Fountain Plaza, NASA Dome, GitHub Tower
+    // Downtown City Fountain Plaza, NASA Dome, HackSphere Arena, GitHub Tower & Resume Rotunda
     mapRect(0, 42, 34, 24, '#64748b');
     mapRect(0, 40, 6.2, 6.2, '#38bdf8');
-    mapRect(-32, 45, 12, 12, '#e2e8f0');
-    mapRect(-23.5, 44.5, 3.8, 3.8, '#f43f5e'); // Rocket
-    mapRect(-52, 44, 11, 11, '#94a3b8');
+    mapRect(-32, 45, 12, 12, '#e2e8f0'); // NASA Geodesic Dome
+    mapRect(-23.0, 44.5, 4.4, 4.4, '#f43f5e'); // Rocket Gantry
+    mapRect(-52, 44, 11.6, 11.6, '#a855f7'); // HackSphere 3.0 & TinkerHub Arena
     mapRect(32, 45, 12, 12, '#0284c7'); // GitHub Innovation Tower
-    mapRect(52, 46, 12, 12, '#eab308'); // Standalone Resume & CV Pavilion
+    mapRect(52, 46, 12.2, 12.2, '#eab308'); // Standalone Resume & CV Rotunda
 
     // Live Traffic Vehicles
     for (const c of cars) {
