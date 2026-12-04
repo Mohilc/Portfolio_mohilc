@@ -155,7 +155,7 @@ export class TriggerSystem {
 
     const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
     const sprite = new THREE.Sprite(spriteMat);
-    sprite.scale.set(3.8, active ? 0.8 : 0.64, 1);
+    sprite.scale.set(3.2, active ? 0.72 : 0.56, 1);
     sprite.renderOrder = 999;
     return sprite;
   }
@@ -185,10 +185,10 @@ export class TriggerSystem {
         fresh.material.dispose();
       }
       lbl.sprite.position.y = lbl.baseY + (isActive ? 0.32 : 0) + Math.sin(elapsed * 3.2) * 0.08;
-      const s = isActive ? 1.18 : dist < 18 ? 1.0 : 0.86;
-      lbl.sprite.scale.set(3.8 * s, (isActive ? 0.82 : 0.64) * s, 1);
-      // Fade distant labels cleanly so they never pile on top of nearby clear text
-      const distAlpha = dist < 22 ? 0.96 : dist < 38 ? 0.55 : 0.18;
+      const s = isActive ? 1.12 : nearby ? 0.74 : dist < 18 ? 0.9 : 0.78;
+      lbl.sprite.scale.set(3.2 * s, (isActive ? 0.74 : 0.56) * s, 1);
+      // Spotlight active target clearly & fade background labels so mobile viewports stay clutter-free
+      const distAlpha = nearby ? 0.22 : dist < 20 ? 0.9 : dist < 36 ? 0.45 : 0.15;
       lbl.sprite.material.opacity = isActive ? 1.0 : distAlpha;
     }
 

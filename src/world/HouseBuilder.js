@@ -610,10 +610,10 @@ export class HouseBuilder {
       tex.minFilter = THREE.LinearFilter;
       tex.colorSpace = THREE.SRGBColorSpace;
       const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.92 })
+        new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.78 })
       );
-      sprite.position.set(r.x, 4.45, r.z);
-      sprite.scale.set(4.1, 0.78, 1);
+      sprite.position.set(r.x, 4.95, r.z);
+      sprite.scale.set(3.35, 0.64, 1);
       this.floatingSignGroup.add(sprite);
     }
   }

@@ -226,19 +226,105 @@ export class HudController {
 
   setupHudLayoutObserver() {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const rootStyle = document.documentElement.style;
     const hudTop = document.getElementById('hud-top');
-    const syncTopOffset = () => {
-      if (!hudTop) return;
-      const rect = hudTop.getBoundingClientRect();
-      const topEnd = Math.max(58, Math.ceil(rect.bottom + 8));
-      document.documentElement.style.setProperty('--hud-top-end', `${topEnd}px`);
+    const tourPill = document.getElementById('tour-pill');
+    const touchControls = document.getElementById('touch-controls');
+    const minimapDock = document.getElementById('minimap-dock');
+    const hudBottomLeft = document.getElementById('hud-bottom-left');
+    const pointerBanner = document.getElementById('pointer-lock-banner');
+    const helpBanner = document.getElementById('quick-help-banner');
+
+    const isVisible = (el) => {
+      if (!el || el.classList.contains('hidden')) return false;
+      if (window.getComputedStyle(el).display === 'none') return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
     };
-    syncTopOffset();
-    window.addEventListener('resize', syncTopOffset);
-    if (typeof ResizeObserver !== 'undefined' && hudTop) {
-      this._hudObserver = new ResizeObserver(syncTopOffset);
-      this._hudObserver.observe(hudTop);
+
+    let prevMetrics = '';
+    const syncLayoutMetrics = (settled = false) => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let nextMetrics = `${vw}x${vh}`;
+
+      if (hudTop) {
+        const rect = hudTop.getBoundingClientRect();
+        const topEnd = Math.max(50, Math.ceil(rect.bottom + 6));
+        rootStyle.setProperty('--hud-top-end', `${topEnd}px`);
+        nextMetrics += `|t:${topEnd}`;
+
+        if (isVisible(tourPill)) {
+          const tRect = tourPill.getBoundingClientRect();
+          const tourEnd = Math.max(topEnd, Math.ceil(tRect.bottom + 6));
+          rootStyle.setProperty('--tour-end', `${tourEnd}px`);
+          nextMetrics += `|tr:${tourEnd}`;
+        } else {
+          rootStyle.setProperty('--tour-end', `${topEnd}px`);
+        }
+      }
+
+      // Compute exact bottom-bar height so minimap, prompts & banners never collide with controls
+      let footerClear = 12;
+      for (const el of [hudBottomLeft, pointerBanner]) {
+        if (isVisible(el)) {
+          const r = el.getBoundingClientRect();
+          footerClear = Math.max(footerClear, Math.ceil(vh - r.top + 8));
+        }
+      }
+      rootStyle.setProperty('--footer-clear', `${footerClear}px`);
+
+      let touchClear = footerClear;
+      if (isVisible(touchControls)) {
+        const tr = touchControls.getBoundingClientRect();
+        touchClear = Math.max(touchClear, Math.ceil(vh - tr.top + 8));
+      }
+      rootStyle.setProperty('--touch-clear', `${touchClear}px`);
+
+      // Compute height above quick-help bar for desktop proximity prompt
+      const desktopHelpActive = vw > 960 && vh > 540 && isVisible(helpBanner);
+      let promptBottom = touchClear;
+      if (desktopHelpActive) {
+        const hr = helpBanner.getBoundingClientRect();
+        promptBottom = Math.max(touchClear, Math.ceil(vh - hr.top + 8));
+      }
+      rootStyle.setProperty('--prompt-bottom', `${promptBottom}px`);
+
+      let minimapReserve = 12;
+      if (isVisible(minimapDock)) {
+        const mr = minimapDock.getBoundingClientRect();
+        minimapReserve = Math.max(12, Math.ceil(vw - mr.left + 8));
+      }
+      rootStyle.setProperty('--minimap-reserve', `${minimapReserve}px`);
+
+      nextMetrics += `|f:${footerClear}|tc:${touchClear}|pb:${promptBottom}|mm:${minimapReserve}`;
+      if (!settled && nextMetrics !== prevMetrics) {
+        prevMetrics = nextMetrics;
+        requestAnimationFrame(() => syncLayoutMetrics(true));
+      }
+    };
+
+    syncLayoutMetrics();
+    window.addEventListener('resize', () => syncLayoutMetrics(false));
+    window.addEventListener('orientationchange', () => syncLayoutMetrics(false));
+    window.visualViewport?.addEventListener('resize', () => syncLayoutMetrics(false));
+    if (typeof ResizeObserver !== 'undefined') {
+      this._hudObserver = new ResizeObserver(() => syncLayoutMetrics(false));
+      for (const el of [hudTop, tourPill, touchControls, minimapDock, hudBottomLeft, pointerBanner, helpBanner]) {
+        if (el) this._hudObserver.observe(el);
+      }
     }
+    if (typeof MutationObserver !== 'undefined') {
+      this._classObserver = new MutationObserver(() => {
+        requestAnimationFrame(syncLayoutMetrics);
+      });
+      for (const el of [tourPill, touchControls, helpBanner, minimapDock]) {
+        if (el) {
+          this._classObserver.observe(el, { attributes: true, attributeFilter: ['class'], childList: true });
+        }
+      }
+    }
+    this._syncLayoutMetrics = syncLayoutMetrics;
   }
 
   showToast(message, tone = 'info', durationMs = 3400) {
