@@ -73,6 +73,9 @@ export class WorldMap {
       minimapCanvas.addEventListener('click', () => this.open());
       this.drawWorldOnCanvas(this.minimapCanvas, this.lastPlayerPos, 0, [], null, 0, false);
     }
+    if (typeof document !== 'undefined') {
+      document.getElementById('btn-open-full-map')?.addEventListener('click', () => this.open());
+    }
     if (closeBtn) {
       closeBtn.addEventListener('click', () => this.close());
     }

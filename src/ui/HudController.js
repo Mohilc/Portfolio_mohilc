@@ -101,10 +101,17 @@ export class HudController {
       avatarBtn: document.getElementById('btn-avatar-modal'),
       githubBtn: document.getElementById('btn-github-modal'),
       soundBtn: document.getElementById('btn-sound-toggle'),
+      hudTop: document.getElementById('hud-top'),
+      minimapDock: document.getElementById('minimap-dock'),
+      minimapToggleBtn: document.getElementById('btn-minimap-toggle'),
+      minimapCloseBtn: document.getElementById('btn-close-minimap'),
+      minimapWrap: document.getElementById('minimap-collapse-wrap'),
       sideToolsBtn: document.getElementById('btn-side-tools'),
       sideRailToggleBtn: document.getElementById('btn-side-rail-toggle'),
       sideToolsDrawer: document.getElementById('side-tools-drawer'),
       sideToolsCloseBtn: document.getElementById('btn-close-side-tools'),
+      sideTaxiBtn: document.getElementById('side-btn-taxi'),
+      sideDroneBtn: document.getElementById('side-btn-drone'),
       sidePassportBtn: document.getElementById('side-btn-passport'),
       sideCycleBtn: document.getElementById('side-btn-cycle'),
       sideMotoBtn: document.getElementById('side-btn-moto'),
@@ -134,18 +141,23 @@ export class HudController {
     document.querySelectorAll('.room-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         soundService.playRoomEnter();
-        this.els.menuPanel?.classList.remove('open');
+        this.toggleTopMenu(false);
         this.onTeleportRoom(btn.dataset.room);
       });
     });
 
     this.els.mobileMenuBtn?.addEventListener('click', () => {
-      this.toggleSideTools(false);
-      this.els.menuPanel?.classList.toggle('open');
+      soundService.playCollect();
+      this.toggleTopMenu();
     });
-    this.els.mobileTaxiBtn?.addEventListener('click', () => this.onCallTaxi?.());
-    this.els.mobileDroneBtn?.addEventListener('click', () => this.onToggleDrone());
-    this.els.mobileMapBtn?.addEventListener('click', () => this.onOpenMap());
+    this.els.minimapToggleBtn?.addEventListener('click', () => {
+      soundService.playCollect();
+      this.toggleMinimap();
+    });
+    this.els.minimapCloseBtn?.addEventListener('click', () => {
+      soundService.playClose();
+      this.toggleMinimap(false);
+    });
 
     this.els.sideToolsBtn?.addEventListener('click', () => {
       soundService.playCollect();
@@ -161,50 +173,53 @@ export class HudController {
     });
     document.getElementById('webgl-canvas')?.addEventListener('pointerdown', () => {
       this.toggleSideTools(false);
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
     });
 
     this.els.projectsBtn.addEventListener('click', () => {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
       this.onOpenProjects();
     });
     this.els.resumeBtn?.addEventListener('click', () => {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
       this.onOpenResume?.();
     });
     this.els.passportBtn?.addEventListener('click', () => {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
       this.toggleSideTools(false);
       this.onOpenPassport?.();
     });
     this.els.guideBtn.addEventListener('click', () => {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
       this.toggleSideTools(false);
       this.onOpenGuide();
     });
     this.els.mapBtn.addEventListener('click', () => {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
       this.onOpenMap();
     });
     this.els.taxiBtn?.addEventListener('click', () => {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
       this.onCallTaxi?.();
     });
     this.els.cycleBtn?.addEventListener('click', () => {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
+      this.toggleSideTools(false);
       this.onMountCycle?.();
     });
     this.els.motoBtn?.addEventListener('click', () => {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
+      this.toggleSideTools(false);
       this.onMountMoto?.();
     });
     this.els.droneBtn?.addEventListener('click', () => {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
       this.onToggleDrone();
     });
     this.els.helpBtn?.addEventListener('click', () => {
       this.els.helpBanner?.classList.toggle('hidden');
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
+      this.toggleSideTools(false);
       soundService.playCollect();
     });
     this.els.helpCloseBtn?.addEventListener('click', () => {
@@ -218,12 +233,11 @@ export class HudController {
     this.els.rideTaxiDestBtn?.addEventListener('click', () => this.onCallTaxi?.());
     this.els.rideExitBtn?.addEventListener('click', () => this.onExitRide?.());
     this.els.contactBtn.addEventListener('click', () => {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
       this.onOpenContact();
     });
     this.els.zoomInBtn.addEventListener('click', () => this.onZoom(0.18));
     this.els.zoomOutBtn.addEventListener('click', () => this.onZoom(-0.18));
-    this.els.avatarPhoto.addEventListener('click', () => this.onOpenGuide());
 
     this.els.envBtn.addEventListener('click', () => {
       soundService.playCollect();
@@ -258,6 +272,14 @@ export class HudController {
     this.els.soundBtn.addEventListener('click', toggleSound);
 
     // Quick Right-Side Rail Proxy Actions
+    this.els.sideTaxiBtn?.addEventListener('click', () => {
+      this.toggleSideTools(false);
+      this.onCallTaxi?.();
+    });
+    this.els.sideDroneBtn?.addEventListener('click', () => {
+      this.toggleSideTools(false);
+      this.onToggleDrone();
+    });
     this.els.sidePassportBtn?.addEventListener('click', () => {
       this.toggleSideTools(false);
       this.onOpenPassport?.();
@@ -308,9 +330,11 @@ export class HudController {
 
       if (hudTop) {
         const rect = hudTop.getBoundingClientRect();
-        const topEnd = Math.max(50, Math.ceil(rect.bottom + 6));
+        const topEnd = Math.max(48, Math.ceil(rect.bottom + 6));
+        const launcherEnd = Math.max(170, Math.ceil(rect.right + 10));
         rootStyle.setProperty('--hud-top-end', `${topEnd}px`);
-        nextMetrics += `|t:${topEnd}`;
+        rootStyle.setProperty('--launcher-reserve', `${launcherEnd}px`);
+        nextMetrics += `|t:${topEnd}|le:${launcherEnd}`;
 
         if (isVisible(tourPill)) {
           const tRect = tourPill.getBoundingClientRect();
@@ -322,7 +346,7 @@ export class HudController {
         }
       }
 
-      // Compute exact bottom-bar height so minimap, prompts & banners never collide with controls
+      // Compute bottom-bar height cleanly (no bottom minimap now!)
       let footerClear = 12;
       for (const el of [hudBottomLeft, pointerBanner]) {
         if (isVisible(el)) {
@@ -339,7 +363,6 @@ export class HudController {
       }
       rootStyle.setProperty('--touch-clear', `${touchClear}px`);
 
-      // Compute height above quick-help bar for desktop proximity prompt
       const desktopHelpActive = vw > 960 && vh > 540 && isVisible(helpBanner);
       let promptBottom = touchClear;
       if (desktopHelpActive) {
@@ -348,25 +371,20 @@ export class HudController {
       }
       rootStyle.setProperty('--prompt-bottom', `${promptBottom}px`);
 
-      let minimapReserve = 12;
-      let sideMaxH = Math.max(120, vh - 120);
-      const topAnchor = vw <= 960 ? (rootStyle.getPropertyValue('--tour-end') ? parseInt(rootStyle.getPropertyValue('--tour-end'), 10) : 92) : (hudTop ? Math.ceil(hudTop.getBoundingClientRect().bottom + 6) : 76);
-
+      // Top-Right Map tracks exact bottom & left so Right-Side Quick Rail glides smoothly underneath it!
+      let minimapReserve = 120;
+      let mapEnd = 54;
       if (isVisible(minimapDock)) {
         const mr = minimapDock.getBoundingClientRect();
-        minimapReserve = Math.max(12, Math.ceil(vw - mr.left + 8));
-        if (mr.top > topAnchor + 80) {
-          sideMaxH = Math.max(110, Math.floor(mr.top - topAnchor - 10));
-        } else {
-          sideMaxH = Math.max(110, Math.floor(vh - touchClear - topAnchor - 12));
-        }
-      } else {
-        sideMaxH = Math.max(120, Math.floor(vh - touchClear - topAnchor - 12));
+        minimapReserve = Math.max(90, Math.ceil(vw - mr.left + 8));
+        mapEnd = Math.max(48, Math.ceil(mr.bottom + 6));
       }
+      const sideMaxH = Math.max(100, Math.floor(vh - touchClear - mapEnd - 10));
       rootStyle.setProperty('--minimap-reserve', `${minimapReserve}px`);
+      rootStyle.setProperty('--map-end', `${mapEnd}px`);
       rootStyle.setProperty('--side-rail-max-h', `${sideMaxH}px`);
 
-      nextMetrics += `|f:${footerClear}|tc:${touchClear}|pb:${promptBottom}|mm:${minimapReserve}`;
+      nextMetrics += `|f:${footerClear}|tc:${touchClear}|pb:${promptBottom}|mm:${minimapReserve}|me:${mapEnd}`;
       if (!settled && nextMetrics !== prevMetrics) {
         prevMetrics = nextMetrics;
         requestAnimationFrame(() => syncLayoutMetrics(true));
@@ -396,12 +414,41 @@ export class HudController {
     this._syncLayoutMetrics = syncLayoutMetrics;
   }
 
+  toggleTopMenu(forceState) {
+    if (!this.els.menuPanel) return;
+    const isCurrentlyOpen = this.els.menuPanel.classList.contains('open');
+    const nextOpen = typeof forceState === 'boolean' ? forceState : !isCurrentlyOpen;
+    if (nextOpen) {
+      this.toggleSideTools(false);
+      if (typeof window !== 'undefined' && window.innerWidth <= 760) {
+        this.toggleMinimap(false);
+      }
+    }
+    this.els.menuPanel.classList.toggle('open', nextOpen);
+    this.els.menuPanel.setAttribute('aria-hidden', String(!nextOpen));
+    this.els.hudTop?.classList.toggle('menu-open', nextOpen);
+    this.els.mobileMenuBtn?.setAttribute('aria-expanded', String(nextOpen));
+  }
+
+  toggleMinimap(forceState) {
+    if (!this.els.minimapDock) return;
+    const isCurrentlyOpen = this.els.minimapDock.classList.contains('open');
+    const nextOpen = typeof forceState === 'boolean' ? forceState : !isCurrentlyOpen;
+    if (nextOpen && typeof window !== 'undefined' && window.innerWidth <= 760) {
+      this.toggleTopMenu(false);
+      this.toggleSideTools(false);
+    }
+    this.els.minimapDock.classList.toggle('open', nextOpen);
+    this.els.minimapToggleBtn?.setAttribute('aria-expanded', String(nextOpen));
+    this.els.minimapWrap?.setAttribute('aria-hidden', String(!nextOpen));
+  }
+
   toggleSideTools(forceState) {
     if (!this.els.sideToolsDrawer) return;
     const isCurrentlyOpen = !this.els.sideToolsDrawer.classList.contains('hidden');
     const nextOpen = typeof forceState === 'boolean' ? forceState : !isCurrentlyOpen;
     if (nextOpen) {
-      this.els.menuPanel?.classList.remove('open');
+      this.toggleTopMenu(false);
     }
     this.els.sideToolsDrawer.classList.toggle('hidden', !nextOpen);
     this.els.sideToolsBtn?.classList.toggle('accent', nextOpen);

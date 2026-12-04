@@ -16,9 +16,16 @@
     <div id="app">
       <canvas id="webgl-canvas" aria-label="Interactive 3D Pixel Art Portfolio"></canvas>
 
-      <!-- Top Retro HUD -->
+      <!-- Top-Left Single Compact Menu Button + Animated Dropdown Drawer -->
       <header id="hud-top" class="pixel-panel">
-        <div class="hud-brand">
+        <button
+          type="button"
+          id="btn-mobile-menu"
+          class="hud-launcher-btn"
+          title="Open Portfolio Menu & Locations"
+          aria-expanded="false"
+          aria-controls="hud-menu-panel"
+        >
           <img
             id="hud-avatar-photo"
             class="hud-avatar-photo"
@@ -26,20 +33,16 @@
             referrerpolicy="no-referrer"
             alt="Mohilc Profile Photo"
           />
-          <span class="pixel-badge" id="hud-room-badge">GARDEN PATIO</span>
           <div class="hud-title-group">
-            <h1 class="hud-title" id="hud-portfolio-title">MOHILC.3D <span id="hud-room-desc" class="hud-room-desc">· Homestead &amp; Pookalam Yard</span></h1>
+            <span class="hud-title" id="hud-portfolio-title">MOHILC.3D <span id="hud-room-desc" class="hud-room-desc">· Homestead &amp; Pookalam Yard</span></span>
             <span class="hud-subtitle" id="hud-github-status">SYNCING GITHUB...</span>
           </div>
-          <div class="hud-compact-btns">
-            <button class="pixel-btn accent small" id="btn-taxi-mobile" title="Call Taxi Cab (T)">🚖 TAXI</button>
-            <button class="pixel-btn accent small" id="btn-drone-mode-mobile" title="Fly 3D Lab Drone">🛸</button>
-            <button class="pixel-btn accent small" id="btn-map-modal-mobile" title="World Map (B)">🗺 MAP</button>
-            <button class="pixel-btn small" id="btn-mobile-menu" title="Toggle Menu">☰ MENU</button>
-          </div>
-        </div>
+          <span class="pixel-badge small" id="hud-room-badge">PATIO</span>
+          <span class="launcher-caret" aria-hidden="true">▾</span>
+        </button>
 
-        <div id="hud-menu-panel" class="hud-menu-panel">
+        <div id="hud-menu-panel" class="hud-menu-panel" aria-hidden="true">
+          <div class="hud-menu-section-title">LOCATIONS &amp; ROOMS (0-9)</div>
           <nav class="hud-rooms" aria-label="Room & City Quick Teleport">
             <button class="pixel-btn room-btn" data-room="patio" title="Garden Patio (1)">1. PATIO</button>
             <button class="pixel-btn room-btn" data-room="living" title="Living Lounge (2)">2. LOUNGE</button>
@@ -53,6 +56,7 @@
             <button class="pixel-btn room-btn" data-room="resume-office" title="Dedicated Resume & CV Pavilion (0)">0. RESUME HALL</button>
           </nav>
 
+          <div class="hud-menu-section-title">PORTFOLIO &amp; QUICK MODES</div>
           <div class="hud-actions">
             <button class="pixel-btn accent" id="btn-projects-modal" title="Browse All GitHub Repositories">
               REPOS
@@ -79,10 +83,16 @@
         </div>
       </header>
 
-      <!-- Always-accessible Right Side Quick Rail -->
+      <!-- Always-accessible Right Side Quick Rail (below Top-Right Map) -->
       <aside id="side-quick-rail" class="pixel-panel side-quick-rail" aria-label="Quick Side Controls">
         <button class="pixel-btn accent small side-rail-btn" id="btn-side-rail-toggle" title="Open Full Side Tools Panel" aria-expanded="false" aria-controls="side-tools-drawer">
           ⚙
+        </button>
+        <button class="pixel-btn accent small side-rail-btn" id="side-btn-taxi" title="Call Taxi Cab (T)">
+          🚖
+        </button>
+        <button class="pixel-btn small side-rail-btn" id="side-btn-drone" title="Fly 3D Lab Drone (F)">
+          🛸
         </button>
         <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-passport" title="Visitor Passport">
           📖
@@ -227,10 +237,29 @@
       <!-- Interactive Step-by-Step Tour Pill -->
       <aside id="tour-pill" class="pixel-panel" aria-live="polite"></aside>
 
-      <!-- Live Minimap Dock -->
-      <aside id="minimap-dock" class="pixel-panel" title="Click to open Full Interactive Map">
-        <canvas id="minimap-canvas" width="176" height="156"></canvas>
-        <div class="minimap-caption">🗺 WORLD MAP (CLICK / B)</div>
+      <!-- Top-Right Single Map Button + Smoothly Expandable Radar Card -->
+      <aside id="minimap-dock" class="pixel-panel" aria-label="World Radar Map">
+        <button
+          type="button"
+          id="btn-minimap-toggle"
+          class="minimap-toggle-btn"
+          title="Toggle Live World Radar Map (or B for Full Atlas)"
+          aria-expanded="false"
+          aria-controls="minimap-collapse-wrap"
+        >
+          <span class="map-live-dot" aria-hidden="true"></span>
+          <span class="minimap-btn-label">🗺 MAP</span>
+          <span class="minimap-caret" aria-hidden="true">▾</span>
+        </button>
+        <div id="minimap-collapse-wrap" class="minimap-collapse-wrap" aria-hidden="true">
+          <div class="minimap-collapse-inner">
+            <canvas id="minimap-canvas" width="184" height="156" title="Click to open Full Interactive Map"></canvas>
+            <div class="minimap-footer-row">
+              <button type="button" class="pixel-btn accent small" id="btn-open-full-map">⛶ FULL ATLAS (B)</button>
+              <button type="button" class="pixel-btn small" id="btn-close-minimap" title="Collapse Mini Map">▴</button>
+            </div>
+          </div>
+        </div>
       </aside>
 
       <!-- Virtual Hand/Touch Controls (Auto-shown on phones/tablets or via PAD button) -->

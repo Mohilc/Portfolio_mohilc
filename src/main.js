@@ -508,6 +508,8 @@ window.addEventListener('keydown', (e) => {
     else openActiveTrigger();
   } else if (e.code === 'Escape') {
     if (drawer.isOpen()) drawer.close();
+    hud.toggleTopMenu(false);
+    hud.toggleMinimap(false);
     hud.toggleSideTools(false);
     if (store.getState().world.activeModal === 'avatar') avatarModal.close();
     if (store.getState().world.activeModal === 'github') githubModal.close();
