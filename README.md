@@ -2,14 +2,14 @@
 
 # MOHILC.3D — Interactive 3D Pixel-Art Open-World Portfolio
 
-[![Live Site](https://img.shields.io/badge/LIVE_DEMO-mohilc.github.io%2FPortfolio__mohilc-38bdf8?style=for-the-badge&logo=githubpages&logoColor=white)](https://mohilc.github.io/Portfolio_mohilc/)
+[![Live Site](https://img.shields.io/badge/LIVE_DEMO-mohilc.me-38bdf8?style=for-the-badge&logo=githubpages&logoColor=white)](https://mohilc.me/)
 [![Three.js](https://img.shields.io/badge/Three.js-r172-facc15?style=for-the-badge&logo=threedotjs&logoColor=090d16)](https://threejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-6.x-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Vitest](https://img.shields.io/badge/Vitest-29_Tests_Passing-22c55e?style=for-the-badge&logo=vitest&logoColor=white)](./tests)
 
 Explore **Mohil C's** AI, Computer Vision, UAV Robotics, and Full-Stack GitHub projects inside a playable **3D isometric pixel-art open world** — walk, jump, customize your avatar, pilot an indoor/outdoor RC drone, ride a bicycle/motorbike/taxi outdoors, and inspect live GitHub repositories in real time.
 
-**[Launch Live 3D Portfolio →](https://mohilc.github.io/Portfolio_mohilc/)** · **[GitHub (@Mohilc)](https://github.com/Mohilc)** · **[LinkedIn](https://www.linkedin.com/in/mohil-c-469955292)**
+**[Launch Live 3D Portfolio →](https://mohilc.me/)** · **[GitHub (@Mohilc)](https://github.com/Mohilc)** · **[LinkedIn](https://www.linkedin.com/in/mohil-c-469955292)**
 
 ![MOHILC.3D Open-World Hero Banner](./docs/images/portfolio-hero-banner.png)
 
@@ -78,6 +78,7 @@ Portfolio_mohilc/
 │   └── deploy.yml                # Automated Vitest + Vite build & GitHub Pages deploy
 ├── docs/images/                  # README hero & architectural showcase artwork
 ├── public/
+│   ├── CNAME                     # Custom domain configuration (mohilc.me)
 │   └── favicon.svg               # Pixel portfolio favicon
 ├── src/
 │   ├── main.js                   # App entrypoint, input loop & system orchestration
@@ -151,9 +152,9 @@ Pushing to `main` automatically runs [`.github/workflows/deploy.yml`](./.github/
 1. Installs dependencies (`npm ci`)
 2. Runs the full **Vitest** suite (`npm test`)
 3. Bundles production static assets (`npm run build`)
-4. Publishes `dist/` to **GitHub Pages** at **`https://mohilc.github.io/Portfolio_mohilc/`**
+4. Publishes `dist/` to **GitHub Pages** at **`https://mohilc.me/`**
 
 You can also customize the displayed portfolio on the fly by appending query parameters:
 ```text
-https://mohilc.github.io/Portfolio_mohilc/?user=Mohilc
+https://mohilc.me/?user=Mohilc
 ```

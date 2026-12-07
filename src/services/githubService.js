@@ -57,7 +57,7 @@ Turning ideas into working projects — from AI-powered computer vision systems 
       language: 'JavaScript',
       stargazers_count: 1,
       forks_count: 0,
-      homepage: 'https://mohilc.github.io/Portfolio_mohilc/',
+      homepage: 'https://mohilc.me/',
       html_url: 'https://github.com/Mohilc/Portfolio_mohilc',
       pushed_at: '2026-11-27T16:36:55Z',
       topics: ['threejs', 'portfolio', 'webgl'],
