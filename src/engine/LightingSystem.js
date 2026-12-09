@@ -55,7 +55,7 @@ export class LightingSystem {
     this.sharedAtlasMaterial = sharedAtlasMaterial;
 
     this.scene.background = new THREE.Color(PRESETS.day.sky);
-    this.scene.fog = new THREE.Fog(PRESETS.day.fog, 58, 150);
+    this.scene.fog = new THREE.Fog(PRESETS.day.fog, 82, 220);
 
     this.hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x4d6b3c, 1.05);
     this.scene.add(this.hemiLight);
@@ -97,6 +97,10 @@ export class LightingSystem {
       { pos: [0, 5.2, 40.0], color: 0x7dd3fc, distance: 20 }, // City Fountain Plaza glow
       { pos: [28, 4.5, 13.5], color: 0xfdba74, distance: 16 }, // Byte Cafe warm lights
       { pos: [32, 6.0, 36.0], color: 0x38bdf8, distance: 18 }, // Innovation Tower lobby
+      { pos: [-78, 5.5, 4.0], color: 0xf97316, distance: 20 }, // IYAL Rust Foundry glow
+      { pos: [-78, 5.5, 40.0], color: 0x38bdf8, distance: 18 }, // CodeHut Academy glow
+      { pos: [78, 5.5, 4.0], color: 0xc084fc, distance: 20 }, // Agentic Cloud Citadel
+      { pos: [0, 8.5, 76.0], color: 0xfde047, distance: 26 }, // Eco Harbor Lighthouse beacon
     ];
 
     for (const spec of lightSpecs) {
@@ -123,10 +127,14 @@ export class LightingSystem {
 
   buildClouds() {
     const cloudPositions = [
+      [-58, 17, -24],
       [-18, 16, -16],
       [-4, 17, -19],
       [14, 15.5, -15],
       [22, 16.5, -6],
+      [62, 17, 18],
+      [-48, 18, 52],
+      [12, 18, 72],
     ];
     for (const [cx, cy, cz] of cloudPositions) {
       const cluster = new THREE.Group();
@@ -148,9 +156,9 @@ export class LightingSystem {
 
   buildStars() {
     const starGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
-    for (let i = 0; i < 42; i += 1) {
+    for (let i = 0; i < 64; i += 1) {
       const m = new THREE.Mesh(starGeo, this.starMat);
-      m.position.set((Math.random() - 0.5) * 58, 14 + Math.random() * 10, -24 - Math.random() * 14);
+      m.position.set((Math.random() - 0.5) * 140, 16 + Math.random() * 12, -32 - Math.random() * 28);
       this.starsGroup.add(m);
     }
 

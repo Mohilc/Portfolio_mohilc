@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { isInsideHouseNoVehicleZone } from '../src/world/HouseData.js';
+import { BUS_STOPS, isInsideHouseNoVehicleZone } from '../src/world/HouseData.js';
 import { VehicleSystem, VEHICLE_SPECS } from '../src/engine/VehicleSystem.js';
 
 describe('VehicleSystem (Cycle, Motorbike & Autonomous Taxi)', () => {
@@ -139,5 +139,68 @@ describe('VehicleSystem (Cycle, Motorbike & Autonomous Taxi)', () => {
       expect(reached).toBe(true);
       expect(Math.hypot(system.vehicles.taxi.x - target.x, system.vehicles.taxi.z - target.z)).toBeLessThan(2.5);
     }
+  });
+
+  it('runs the live 9-stop City Express Bus route and dispatches Bus trips across expanded districts', () => {
+    const scene = new THREE.Scene();
+    const system = new VehicleSystem(scene);
+    const bus = system.vehicles.bus;
+
+    expect(bus.group).toBeTruthy();
+    expect(bus.group.userData.triggerId).toBe('city-bus-express');
+    expect(BUS_STOPS.length).toBe(9);
+
+    // Tick scheduled idle route loop
+    const startX = bus.x;
+    for (let i = 0; i < 30; i += 1) {
+      system.step(0.05, {});
+      expect(isInsideHouseNoVehicleZone(bus.x, bus.z)).toBe(false);
+    }
+    expect(Math.abs(bus.x - startX) + Math.abs(bus.z - 22.0)).toBeGreaterThan(0.5);
+
+    // Dispatch Bus to pick player up outdoors and travel to IYAL Rust Edge-AI Stop
+    const playerPos = { x: 0, z: 20.5 };
+    const harborStop = BUS_STOPS.find((s) => s.id === 'stop-harbor');
+    const iyalStop = BUS_STOPS.find((s) => s.id === 'stop-iyal');
+
+    const callRes = system.callBus(playerPos, { x: harborStop.stopX, z: harborStop.stopZ, title: harborStop.name });
+    expect(['arriving', 'boarded']).toContain(callRes);
+
+    let arrivedTitle = null;
+    for (let i = 0; i < 420; i += 1) {
+      system.step(
+        0.05,
+        { playerPos },
+        {
+          onBusArrived: (title) => {
+            arrivedTitle = title;
+          },
+        }
+      );
+      expect(isInsideHouseNoVehicleZone(bus.x, bus.z)).toBe(false);
+      if (arrivedTitle) break;
+    }
+
+    expect(arrivedTitle).toBe(harborStop.name);
+    expect(system.activeVehicle).toBe('bus');
+
+    // Now ride directly to IYAL Rust Edge-AI Stop
+    arrivedTitle = null;
+    system.sendBusToDestination({ x: iyalStop.stopX, z: iyalStop.stopZ, title: iyalStop.name });
+    for (let i = 0; i < 480; i += 1) {
+      system.step(
+        0.05,
+        { playerPos: { x: bus.x, z: bus.z } },
+        {
+          onBusArrived: (title) => {
+            arrivedTitle = title;
+          },
+        }
+      );
+      if (arrivedTitle) break;
+    }
+    expect(arrivedTitle).toBe(iyalStop.name);
+    expect(system.dismount()).toBe('bus');
+    expect(bus.phase).toBe('route');
   });
 });

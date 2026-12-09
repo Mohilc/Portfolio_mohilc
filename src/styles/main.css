@@ -1655,6 +1655,8 @@ body,
     top: max(6px, env(safe-area-inset-top));
     right: var(--minimap-reserve, 114px);
     flex-direction: row;
+    max-width: calc(100vw - var(--launcher-reserve, 175px) - var(--minimap-reserve, 114px) - 14px);
+    overflow-x: auto;
   }
   #side-tools-drawer {
     top: var(--map-end, 44px);

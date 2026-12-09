@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {
+  BUS_STOPS,
+  CITY_BUS_TRIGGER,
   detectRoomAt,
   FURNITURE_COLLIDERS,
   INTERACTIVE_TRIGGERS,
@@ -89,6 +91,14 @@ const COLLIDER_TO_TRIGGER = {
   'col-munnar-gazebo': { triggerId: 'munnar-overlook', maxY: 8.5, pad: 1.0 },
   'col-visionsafe-gantry-n': { triggerId: 'visionsafe-gantry', maxY: 8.0, pad: 0.8 },
   'col-visionsafe-gantry-s': { triggerId: 'visionsafe-gantry', maxY: 8.0, pad: 0.8 },
+  'col-iyal-foundry': { triggerId: 'iyal-foundry', maxY: 12.0, pad: 1.0 },
+  'col-codehut-campus': { triggerId: 'codehut-campus', maxY: 13.0, pad: 1.0 },
+  'col-agentic-cloud': { triggerId: 'agentic-cloud', maxY: 13.0, pad: 1.0 },
+  'col-eco-lighthouse': { triggerId: 'eco-harbor', maxY: 16.0, pad: 2.2 },
+  'col-north-lookout': { triggerId: 'north-ridge-lookout', maxY: 10.0, pad: 1.0 },
+  ...Object.fromEntries(
+    BUS_STOPS.map((s) => [`col-${s.id}`, { triggerId: s.triggerId, minY: 0.05, maxY: 4.5, pad: 0.65 }])
+  ),
 };
 
 const EXTRA_PICK_VOLUMES = [
@@ -123,6 +133,12 @@ const BASE_PICK_VOLUMES = (() => {
   return vols;
 })();
 
+function resolveTriggerById(id, triggers = INTERACTIVE_TRIGGERS) {
+  if (!id) return null;
+  if (id === 'city-bus-express') return CITY_BUS_TRIGGER;
+  return triggers.find((t) => t.id === id) || null;
+}
+
 /**
  * Resolves the interactive trigger corresponding to a 3D hit point on a building,
  * station, prop, or vehicle.
@@ -138,6 +154,9 @@ export function findTriggerAtWorldPoint(point, triggers = INTERACTIVE_TRIGGERS, 
   }
   if (vehicles?.taxi) {
     volumes.push({ triggerId: 'taxi-stand', x: vehicles.taxi.x, z: vehicles.taxi.z, w: 4.2, d: 4.2, minY: 0, maxY: 3.6 });
+  }
+  if (vehicles?.bus) {
+    volumes.push({ triggerId: 'city-bus-express', x: vehicles.bus.x, z: vehicles.bus.z, w: 5.8, d: 5.8, minY: 0, maxY: 4.5 });
   }
 
   let bestId = null;
@@ -160,7 +179,7 @@ export function findTriggerAtWorldPoint(point, triggers = INTERACTIVE_TRIGGERS, 
       }
     }
   }
-  return bestId ? triggers.find((t) => t.id === bestId) || null : null;
+  return resolveTriggerById(bestId, triggers);
 }
 
 /**
@@ -359,7 +378,7 @@ export class TriggerSystem {
           continue;
         }
         if (taggedTriggerId) {
-          const matched = INTERACTIVE_TRIGGERS.find((t) => t.id === taggedTriggerId) || null;
+          const matched = resolveTriggerById(taggedTriggerId);
           if (matched) return { trigger: matched, groundPoint: null };
         }
         if (isGround && hit.point.y <= 0.25) {

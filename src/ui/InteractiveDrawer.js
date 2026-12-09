@@ -6,7 +6,7 @@ import {
   resolvePlaceRepos,
 } from '../services/githubService.js';
 import { soundService } from '../services/soundService.js';
-import { INTERACTIVE_TRIGGERS, ROOMS } from '../world/HouseData.js';
+import { BUS_STOPS, INTERACTIVE_TRIGGERS, ROOMS } from '../world/HouseData.js';
 import { mountContributionSnake } from './miniGames/ContributionSnake.js';
 import { mountDroneCrackScanner } from './miniGames/DroneCrackScanner.js';
 
@@ -49,6 +49,8 @@ export class InteractiveDrawer {
     onToggleDrone,
     onMountVehicle,
     onTaxiDispatch,
+    onBusDispatch,
+    getBusStatus,
     avatarModal,
     githubModal,
   }) {
@@ -62,6 +64,8 @@ export class InteractiveDrawer {
     this.onToggleDrone = onToggleDrone;
     this.onMountVehicle = onMountVehicle;
     this.onTaxiDispatch = onTaxiDispatch;
+    this.onBusDispatch = onBusDispatch;
+    this.getBusStatus = getBusStatus;
     this.avatarModal = avatarModal;
     this.githubModal = githubModal;
 
@@ -222,9 +226,48 @@ export class InteractiveDrawer {
           gh,
           'innovationTower',
           'GITHUB INNOVATION TOWER — FEATURED REPOS',
-          '3D Portfolio Source (Portfolio_mohilc), MeiyonPersonalAI, AgenticEmail & flagship builds.',
+          '3D Portfolio Source (Portfolio_mohilc), IYAL_model, MeiyonPersonalAI & AgenticEmail builds.',
           { showBrowseAll: true }
         );
+        break;
+      case 'iyal_foundry':
+        this.renderPlaceRepoList(
+          gh,
+          'iyalFoundry',
+          'IYAL_model — PURE-RUST EDGE LLM & ESP32 FOUNDRY',
+          'Zero-dependency Rust edge ReAct agent (iyal-rs), OKF+RAG+Jev System-1 pipeline & ESP32 Relay IoT.',
+          { showBrowseAll: true }
+        );
+        break;
+      case 'codehut_campus':
+        this.renderPlaceRepoList(
+          gh,
+          'codeHutCampus',
+          'CODEHUT PYTHON, YUVA-INTERN & ML ACADEMY',
+          'code-hut-py, Yuva data-science internship, StudyMaterial ML-AI notebooks & engineering projects.',
+          { showBrowseAll: true }
+        );
+        break;
+      case 'agentic_cloud':
+        this.renderPlaceRepoList(
+          gh,
+          'agenticCloud',
+          'AGENTIC CLOUD & AUTOMATION CITADEL',
+          'MeiyonPersonalAI, AgenticEmail, Elrics-Task, CynexAI & Echo-Render-Boost platforms.',
+          { showBrowseAll: true }
+        );
+        break;
+      case 'eco_harbor':
+        this.renderPlaceRepoList(
+          gh,
+          'ecoHarbor',
+          'ECO-LAUNCH HARBOR & WATERFRONT SHOWCASE',
+          'Eco-Launch Website Craft, Earth-Bloom Web & Munnar Eco-Tourism coastal builds.',
+          { showBrowseAll: true }
+        );
+        break;
+      case 'bus_service':
+        this.renderBusService();
         break;
       case 'environment_panel':
         this.renderEnvironmentPanel(state.environment);
@@ -1002,6 +1045,7 @@ export class InteractiveDrawer {
     const outdoorSpots = INTERACTIVE_TRIGGERS.filter(
       (t) =>
         !['parked-cycle', 'parked-moto', 'taxi-stand'].includes(t.id) &&
+        !t.id.startsWith('bus-stop-') &&
         !indoorRooms.has(t.roomId)
     );
     const outdoorDistricts = ROOMS.filter(
@@ -1020,6 +1064,7 @@ export class InteractiveDrawer {
 
         <div class="detail-actions">
           <button class="pixel-btn accent small" id="taxi-drive-self">🚖 DRIVE TAXI MYSELF</button>
+          <button class="pixel-btn small" id="taxi-open-bus">🚌 CITY BUS (ALL 9 STOPS)</button>
           <button class="pixel-btn small" id="taxi-ride-cycle">🚲 CYCLE (WEST GATE)</button>
           <button class="pixel-btn small" id="taxi-ride-moto">🏍 MOTORBIKE (EAST BAY)</button>
         </div>
@@ -1073,6 +1118,9 @@ export class InteractiveDrawer {
       this.close();
       this.onMountVehicle?.('taxi');
     });
+    this.bodyEl.querySelector('#taxi-open-bus')?.addEventListener('click', () => {
+      this.renderBusService();
+    });
     this.bodyEl.querySelector('#taxi-ride-cycle').addEventListener('click', () => {
       this.close();
       this.onMountVehicle?.('cycle');
@@ -1088,6 +1136,91 @@ export class InteractiveDrawer {
         const title = btn.dataset.taxiTitle || 'Destination';
         this.close();
         this.onTaxiDispatch?.({ x, z, title });
+      });
+    });
+  }
+
+  renderBusService() {
+    const status = this.getBusStatus?.() || {
+      x: -7.5,
+      z: 22.0,
+      phase: 'route',
+      currentStop: BUS_STOPS[0],
+      speed: 0,
+      playerX: 0,
+      playerZ: 14.5,
+    };
+    const busDist = Math.round(Math.hypot((status.x || 0) - (status.playerX || 0), (status.z || 0) - (status.playerZ || 0)));
+    const activeStopId = this.activeTrigger?.stopId || null;
+
+    this.bodyEl.innerHTML = `
+      <div class="bio-panel">
+        <div class="info-banner" style="padding:12px;background:#0f172a;border:2px solid #38bdf8;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <strong style="color:#38bdf8;">🚌 MOHIL EXPRESS — LIVE 9-STOP CITY BUS SERVICE</strong>
+            <span class="pixel-badge small">${escapeHtml(String(status.phase || 'route').toUpperCase())} · ${busDist}m AWAY</span>
+          </div>
+          <p class="hint-text" style="margin-top:6px;">
+            Currently serving: <strong>${escapeHtml(status.currentStop?.name || 'VisionSafe Ave')}</strong> · Free continuous express transit connecting all districts, Harbor Pier, IYAL Foundry &amp; Munnar Hills.
+          </p>
+        </div>
+
+        <div class="detail-actions">
+          <button class="pixel-btn accent small" id="bus-call-here">🚌 CALL BUS TO PICK ME UP</button>
+          <button class="pixel-btn small" id="bus-drive-self">🎮 DRIVE BUS MYSELF</button>
+          <button class="pixel-btn small" id="bus-switch-taxi">🚖 TAXI INSTEAD</button>
+        </div>
+
+        <div>
+          <div class="map-dir-title">ALL BUS STOPS &amp; DISTRICTS (${BUS_STOPS.length} EXPRESS STOPS)</div>
+          <div class="chip-grid">
+            ${BUS_STOPS.map(
+              (s, idx) => `
+              <div class="repo-card ${activeStopId === s.id ? 'selected' : ''}" style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
+                <div class="repo-card-top">
+                  <strong>🚌 STOP ${idx + 1}: ${escapeHtml(s.name)}</strong>
+                  ${activeStopId === s.id ? '<span class="pixel-badge small">HERE</span>' : ''}
+                </div>
+                <div class="detail-actions">
+                  <button class="pixel-btn accent small" data-bus-dest="${s.stopX},${s.stopZ}" data-bus-title="${escapeHtml(s.name)}">
+                    🚌 RIDE BUS HERE
+                  </button>
+                  <button class="pixel-btn small" data-bus-walk="${s.stopX},${s.stopZ}" data-bus-title="${escapeHtml(s.name)}">
+                    ⚡ JUMP TO STOP
+                  </button>
+                </div>
+              </div>
+            `
+            ).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.bodyEl.querySelector('#bus-call-here')?.addEventListener('click', () => {
+      this.close();
+      this.onBusDispatch?.(null);
+    });
+    this.bodyEl.querySelector('#bus-drive-self')?.addEventListener('click', () => {
+      this.close();
+      this.onMountVehicle?.('bus');
+    });
+    this.bodyEl.querySelector('#bus-switch-taxi')?.addEventListener('click', () => {
+      this.renderTaxiDispatch();
+    });
+    this.bodyEl.querySelectorAll('[data-bus-dest]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [x, z] = btn.dataset.busDest.split(',').map(Number);
+        const title = btn.dataset.busTitle || 'Bus Stop';
+        this.close();
+        this.onBusDispatch?.({ x, z, title });
+      });
+    });
+    this.bodyEl.querySelectorAll('[data-bus-walk]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [x, z] = btn.dataset.busWalk.split(',').map(Number);
+        this.close();
+        this.onTeleportPoint?.(x, z);
       });
     });
   }

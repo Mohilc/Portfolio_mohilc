@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { applyAtlasUVs, TILES } from '../engine/TextureAtlas.js';
+import { BUS_STOPS } from './HouseData.js';
 
 /**
  * Builds the entire real-world setting themed around Mohilc's GitHub repositories:
@@ -62,6 +63,15 @@ export class CityBuilder {
     this.visionScanCones = [];
     this.atcStrobe = null;
 
+    // Expanded world landmark animations
+    this.iyalCore = null;
+    this.iyalRing = null;
+    this.codeHutHelix = null;
+    this.agenticCore = null;
+    this.lighthousePivot = null;
+    this.harborBoats = [];
+    this.northTurbine = null;
+
     this.buildWorldTerrainAndRoads();
     this.buildHomesteadFence();
     this.buildWestNeighborhoodAndAgriFarm();
@@ -69,6 +79,7 @@ export class CityBuilder {
     this.buildDowntownCityAndNasaDome();
     this.buildNorthMunnarTeaHills();
     this.buildVisionSafeOverpassGantry();
+    this.buildExpandedDistrictsAndHarbor();
     this.buildStreetLamps();
     this.flushMergedCityGeometry();
 
@@ -79,6 +90,7 @@ export class CityBuilder {
     this.buildSocialAndContactBooths();
     this.buildRepoDistrictBillboards();
     this.buildTransitHubsAndWayfinding();
+    this.buildBusStopShelters();
   }
 
   getMat(color, opts = {}) {
@@ -122,10 +134,10 @@ export class CityBuilder {
   }
 
   buildWorldTerrainAndRoads() {
-    this.pushBox(this.groundGeos, 144, 0.5, 134, TILES.GRASS, 0, -0.32, 5);
+    this.pushBox(this.groundGeos, 196, 0.5, 184, TILES.GRASS, 0, -0.32, 6);
 
-    // Main East-West VisionSafe Avenue (Z = 20..28)
-    for (let x = -66; x <= 66; x += 6) {
+    // Main East-West VisionSafe Avenue across full expanded city (Z = 20..28)
+    for (let x = -88; x <= 88; x += 6) {
       this.pushBox(this.groundGeos, 6, 0.24, 2.2, TILES.SIDEWALK_CURB, x, -0.02, 19.0);
       this.pushBox(this.groundGeos, 6, 0.24, 2.2, TILES.SIDEWALK_CURB, x, -0.02, 29.0);
       this.pushBox(this.groundGeos, 6, 0.16, 3.6, TILES.ASPHALT_ROAD, x, -0.04, 22.0);
@@ -133,18 +145,37 @@ export class CityBuilder {
       this.pushBox(this.groundGeos, 6, 0.16, 3.6, TILES.ASPHALT_ROAD, x, -0.04, 26.0);
     }
 
-    // Zebra Crosswalks
-    for (const cx of [-34, 0, 31]) {
+    // Zebra Crosswalks along Avenue
+    for (const cx of [-66, -34, 0, 31, 66]) {
       this.pushBox(this.groundGeos, 4.4, 0.17, 7.8, TILES.CROSSWALK, cx, -0.03, 24.0);
     }
 
-    // Front Stone Walk & North Munnar Trail
+    // Front Stone Walk & North Munnar Trail (extended to Wind Ridge Lookout)
     this.pushBox(this.groundGeos, 3.6, 0.24, 2.4, TILES.STONE_PATH, 0, -0.01, 18.1);
-    this.pushBox(this.groundGeos, 3.2, 0.2, 14.0, TILES.STONE_PATH, 0, -0.04, -18.5);
+    this.pushBox(this.groundGeos, 3.2, 0.2, 20.0, TILES.STONE_PATH, 0, -0.04, -20.5);
 
-    // South Boulevard Road (Z = 56..62)
-    for (let x = -66; x <= 66; x += 6) {
-      this.pushBox(this.groundGeos, 6, 0.16, 6.0, TILES.ASPHALT_ROAD, x, -0.04, 59.0);
+    // North Tea Valley East-West Road (Z = -16.5)
+    for (let x = -84; x <= 84; x += 6) {
+      this.pushBox(this.groundGeos, 6, 0.16, 5.2, TILES.ASPHALT_ROAD, x, -0.04, -16.5);
+    }
+
+    // West & East Perimeter Ring Roads (X = -66, X = +66) & Cross Connectors (-21, +21)
+    for (const rx of [-66, 66]) {
+      for (let z = -15; z <= 57; z += 6) {
+        this.pushBox(this.groundGeos, 5.4, 0.16, 6, TILES.ASPHALT_ROAD, rx, -0.04, z);
+      }
+    }
+    for (const cx of [-21, 21]) {
+      for (let z = -15; z <= 57; z += 6) {
+        this.pushBox(this.groundGeos, 4.4, 0.15, 6, TILES.ASPHALT_ROAD, cx, -0.045, z);
+      }
+    }
+
+    // South Downtown / Harbor Boulevard Road (Z = 59.5) + Curbs
+    for (let x = -88; x <= 88; x += 6) {
+      this.pushBox(this.groundGeos, 6, 0.16, 6.2, TILES.ASPHALT_ROAD, x, -0.04, 59.5);
+      this.pushBox(this.groundGeos, 6, 0.2, 1.4, TILES.SIDEWALK_CURB, x, -0.02, 56.8);
+      this.pushBox(this.groundGeos, 6, 0.2, 1.4, TILES.SIDEWALK_CURB, x, -0.02, 63.2);
     }
   }
 
@@ -755,17 +786,15 @@ export class CityBuilder {
       this.pushBox(this.shadowGeos, 2.1, 1.4, 2.1, TILES.LEAF_OAK, tx, 4.8, tz);
     }
 
-    // Scenic Munnar Mountain Backdrop & Town Perimeter Ridges
+    // Scenic Munnar Mountain Backdrop & Town Perimeter Ridges (pushed cleanly to outer bounds)
     const hills = [
-      [-56, -50, 26, 8, 16],
-      [-34, -48, 28, 10, 16],
-      [-10, -50, 34, 12, 14],
-      [26, -48, 30, 10, 16],
-      [54, -46, 24, 8, 16],
-      [-65, -24, 10, 6, 28],
-      [65, -24, 10, 6, 28],
-      [-65, 36, 10, 5, 34],
-      [65, 36, 10, 5, 34],
+      [-76, -68, 28, 11, 18],
+      [-52, -70, 28, 12, 18],
+      [-10, -72, 36, 14, 16],
+      [28, -70, 32, 12, 18],
+      [64, -68, 30, 11, 18],
+      [-89, -46, 8, 7, 36],
+      [89, -46, 8, 7, 36],
     ];
     for (const [hx, hz, w, h, d] of hills) {
       this.pushBox(this.shadowGeos, w, h, d, TILES.TEA_CROP, hx, h / 2 - 0.2, hz);
@@ -809,6 +838,239 @@ export class CityBuilder {
       );
       beam.userData.phase = lz;
       this.visionScanCones.push(beam);
+    }
+  }
+
+  buildExpandedDistrictsAndHarbor() {
+    // 1. IYAL Rust Edge-AI & IoT Foundry (-78, 2) -> Mohilc/IYAL_model
+    this.pushBox(this.groundGeos, 16.0, 0.18, 16.0, TILES.SIDEWALK_CURB, -78.0, -0.01, 2.0);
+    this.addShapeMesh(new THREE.BoxGeometry(11.6, 0.7, 10.6), 0x1e293b, -78.0, 0.35, 2.0);
+    this.addShapeMesh(new THREE.BoxGeometry(10.6, 4.4, 9.2), 0x0f172a, -78.0, 2.9, 2.0, { roughness: 0.42, metalness: 0.4 });
+    this.addShapeMesh(new THREE.BoxGeometry(11.2, 0.8, 9.8), 0xea580c, -78.0, 5.3, 2.0, { roughness: 0.35, metalness: 0.45 });
+    for (let i = -3; i <= 3; i += 2) {
+      this.addShapeMesh(new THREE.BoxGeometry(0.45, 3.6, 9.7), 0xf97316, -78.0 + i * 1.25, 2.8, 2.0);
+    }
+    this.addShapeMesh(new THREE.BoxGeometry(5.6, 2.6, 0.28), 0x38bdf8, -78.0, 2.7, 6.72, {
+      transparent: true,
+      opacity: 0.36,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.4,
+    });
+    this.iyalCore = this.addShapeMesh(new THREE.OctahedronGeometry(1.05, 0), 0xfb923c, -78.0, 7.4, 2.0, {
+      emissive: 0xea580c,
+      emissiveIntensity: 0.75,
+    });
+    this.iyalRing = this.addShapeMesh(new THREE.TorusGeometry(1.65, 0.12, 8, 20), 0x38bdf8, -78.0, 7.4, 2.0, {
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.65,
+    });
+    this.addShapeMesh(new THREE.BoxGeometry(1.6, 1.1, 1.4), 0x334155, -73.8, 6.1, -1.2);
+    this.addShapeMesh(new THREE.CylinderGeometry(0.08, 0.08, 2.8, 6), 0x94a3b8, -73.8, 7.8, -1.2);
+    this.addShapeMesh(new THREE.SphereGeometry(0.22, 8, 8), 0x22c55e, -73.8, 9.25, -1.2, {
+      emissive: 0x22c55e,
+      emissiveIntensity: 0.9,
+    });
+    const iyalSign = this.createSignBoardMesh('IYAL_model · RUST AI', 'ON-DEVICE LLM + ESP32', '#fb923c', '#090d16', 5.2, 1.15);
+    iyalSign.position.set(-78.0, 4.35, 7.15);
+    this.root.add(iyalSign);
+
+    // 2. CodeHut Python & ML Study Campus (-78, 44) -> code-hut-py, yuva-intern
+    this.pushBox(this.groundGeos, 16.0, 0.18, 16.0, TILES.SIDEWALK_CURB, -78.0, -0.01, 44.0);
+    this.addShapeMesh(new THREE.BoxGeometry(11.4, 0.6, 10.6), 0x475569, -78.0, 0.3, 44.0);
+    this.addShapeMesh(new THREE.BoxGeometry(10.2, 4.6, 9.2), 0x1e3a8a, -78.0, 2.9, 44.0);
+    this.addShapeMesh(new THREE.ConeGeometry(6.8, 2.8, 4), 0xd97706, -78.0, 6.6, 44.0, { ry: Math.PI / 4 });
+    this.addShapeMesh(new THREE.BoxGeometry(8.2, 2.0, 0.2), 0xfef08a, -78.0, 2.6, 48.68, {
+      emissive: 0xfacc15,
+      emissiveIntensity: 0.35,
+    });
+    this.addShapeMesh(new THREE.BoxGeometry(8.2, 2.0, 0.2), 0xfef08a, -78.0, 2.6, 39.32, {
+      emissive: 0xfacc15,
+      emissiveIntensity: 0.35,
+    });
+    this.codeHutHelix = new THREE.Group();
+    this.codeHutHelix.position.set(-78.0, 9.2, 44.0);
+    this.addShapeMesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), 0x38bdf8, -0.45, 0.4, 0, { emissive: 0x0284c7, emissiveIntensity: 0.6 }, this.codeHutHelix);
+    this.addShapeMesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), 0xfacc15, 0.45, -0.4, 0, { emissive: 0xeab308, emissiveIntensity: 0.6 }, this.codeHutHelix);
+    this.root.add(this.codeHutHelix);
+    const codeHutSign = this.createSignBoardMesh('CODEHUT ACADEMY', 'PYTHON · YUVA INTERN · ML', '#38bdf8', '#090d16', 5.2, 1.15);
+    codeHutSign.position.set(-78.0, 4.35, 39.0);
+    codeHutSign.rotation.y = Math.PI;
+    this.root.add(codeHutSign);
+
+    // 3. Agentic Cloud Citadel (+78, 2) -> MeiyonPersonalAI, AgenticEmail, Elrics-Task
+    this.pushBox(this.groundGeos, 16.0, 0.18, 16.0, TILES.SIDEWALK_CURB, 78.0, -0.01, 2.0);
+    this.addShapeMesh(new THREE.BoxGeometry(11.6, 0.6, 10.6), 0x1e293b, 78.0, 0.3, 2.0);
+    this.addShapeMesh(new THREE.BoxGeometry(4.0, 8.0, 8.2), 0x312e81, 74.6, 4.5, 2.0, { metalness: 0.45, roughness: 0.3 });
+    this.addShapeMesh(new THREE.BoxGeometry(4.0, 8.0, 8.2), 0x312e81, 81.4, 4.5, 2.0, { metalness: 0.45, roughness: 0.3 });
+    this.addShapeMesh(new THREE.BoxGeometry(10.8, 1.4, 4.8), 0x6d28d9, 78.0, 6.2, 2.0, {
+      emissive: 0x7c3aed,
+      emissiveIntensity: 0.4,
+    });
+    this.agenticCore = this.addShapeMesh(new THREE.IcosahedronGeometry(1.2, 0), 0xe879f9, 78.0, 9.4, 2.0, {
+      emissive: 0xc026d3,
+      emissiveIntensity: 0.85,
+    });
+    const agenticSign = this.createSignBoardMesh('AGENTIC CLOUD HUB', 'MEIYON AI · AGENTIC EMAIL', '#e879f9', '#0f172a', 5.4, 1.15);
+    agenticSign.position.set(78.0, 4.35, 7.2);
+    this.root.add(agenticSign);
+
+    // 4. Southern Eco Harbor Bay, Timber Pier, Striped Lighthouse & Sailboats (0, 66..92)
+    this.pushBox(this.groundGeos, 192.0, 0.45, 28.0, TILES.FOUNTAIN_WATER, 0, -0.25, 80.0);
+    this.pushBox(this.groundGeos, 192.0, 0.36, 3.6, TILES.STONE_PATH, 0, -0.02, 64.8);
+    this.pushBox(this.groundGeos, 9.6, 0.34, 21.0, TILES.WOOD_OAK, 0, 0.01, 74.0);
+    for (const px of [-4.4, 4.4]) {
+      for (const pz of [68, 74, 80, 84]) {
+        this.addShapeMesh(new THREE.CylinderGeometry(0.24, 0.28, 1.4, 6), 0x78350f, px, 0.35, pz);
+        this.addShapeMesh(new THREE.BoxGeometry(0.32, 0.28, 0.32), 0xfacc15, px, 1.1, pz, { emissive: 0xeab308, emissiveIntensity: 0.55 });
+      }
+    }
+    this.addShapeMesh(new THREE.CylinderGeometry(2.0, 2.3, 1.2, 10), 0x475569, 0, 0.6, 78.0);
+    const lhStripes = [
+      { y: 2.0, h: 1.8, r1: 1.65, r2: 1.8, color: 0xf8fafc },
+      { y: 3.8, h: 1.8, r1: 1.48, r2: 1.65, color: 0xdc2626 },
+      { y: 5.6, h: 1.8, r1: 1.32, r2: 1.48, color: 0xf8fafc },
+      { y: 7.4, h: 1.8, r1: 1.15, r2: 1.32, color: 0xdc2626 },
+    ];
+    for (const s of lhStripes) {
+      this.addShapeMesh(new THREE.CylinderGeometry(s.r1, s.r2, s.h, 12), s.color, 0, s.y, 78.0);
+    }
+    this.addShapeMesh(new THREE.CylinderGeometry(1.4, 1.2, 0.35, 12), 0x0f172a, 0, 8.5, 78.0);
+    this.addShapeMesh(new THREE.CylinderGeometry(1.05, 1.05, 1.3, 10), 0xfef08a, 0, 9.3, 78.0, {
+      transparent: true,
+      opacity: 0.78,
+      emissive: 0xfacc15,
+      emissiveIntensity: 0.9,
+    });
+    this.addShapeMesh(new THREE.ConeGeometry(1.45, 1.2, 10), 0xb91c1c, 0, 10.55, 78.0);
+    this.lighthousePivot = new THREE.Group();
+    this.lighthousePivot.position.set(0, 9.3, 78.0);
+    this.addShapeMesh(
+      new THREE.ConeGeometry(2.6, 15.0, 10),
+      0xfef08a,
+      7.5,
+      0,
+      0,
+      { rz: Math.PI / 2, transparent: true, opacity: 0.16, emissive: 0xfde047, emissiveIntensity: 0.8, castShadow: false },
+      this.lighthousePivot
+    );
+    this.root.add(this.lighthousePivot);
+    const harborSign = this.createSignBoardMesh('ECO-LAUNCH HARBOR', 'WATERFRONT & LIGHTHOUSE', '#38bdf8', '#082f49', 4.6, 1.05);
+    harborSign.position.set(0, 3.6, 74.6);
+    this.root.add(harborSign);
+
+    for (const [bx, bz, sailColor, phase] of [[-22, 77, 0x38bdf8, 0], [24, 79, 0xf43f5e, 1.8]]) {
+      const boat = new THREE.Group();
+      boat.position.set(bx, 0.25, bz);
+      this.addShapeMesh(new THREE.BoxGeometry(2.6, 0.9, 5.2), 0xf8fafc, 0, 0.35, 0, {}, boat);
+      this.addShapeMesh(new THREE.BoxGeometry(2.2, 0.3, 4.4), 0x92400e, 0, 0.85, 0, {}, boat);
+      this.addShapeMesh(new THREE.CylinderGeometry(0.1, 0.12, 4.6, 6), 0x78350f, 0, 3.1, 0, {}, boat);
+      this.addShapeMesh(new THREE.BoxGeometry(0.12, 3.6, 2.4), sailColor, 0.08, 3.2, -0.3, { emissive: sailColor, emissiveIntensity: 0.18 }, boat);
+      boat.userData.baseY = 0.25;
+      boat.userData.phase = phase;
+      this.root.add(boat);
+      this.harborBoats.push(boat);
+    }
+
+    // 5. Northern Scenic Pine Wind Ridge Lookout (-36, -64)
+    this.pushBox(this.groundGeos, 7.4, 0.22, 7.4, TILES.STONE_PATH, -36.0, 0.04, -64.0);
+    this.addShapeMesh(new THREE.CylinderGeometry(2.6, 2.9, 0.55, 8), 0x64748b, -36.0, 0.28, -64.0);
+    for (let i = 0; i < 4; i += 1) {
+      const ax = i < 2 ? -37.8 : -34.2;
+      const az = i % 2 === 0 ? -65.8 : -62.2;
+      this.addShapeMesh(new THREE.CylinderGeometry(0.16, 0.18, 3.0, 6), 0x78350f, ax, 2.0, az);
+    }
+    this.addShapeMesh(new THREE.BoxGeometry(4.8, 0.4, 4.8), 0x9a3412, -36.0, 3.65, -64.0);
+    const northLookSign = this.createSignBoardMesh('NORTH WIND RIDGE', 'SCENIC TRAIL & ECO TURBINE', '#4ade80', '#090d16', 4.4, 1.0);
+    northLookSign.position.set(-36.0, 2.6, -60.5);
+    this.root.add(northLookSign);
+
+    this.addShapeMesh(new THREE.CylinderGeometry(0.32, 0.58, 9.0, 8), 0xf8fafc, -27.0, 4.5, -64.0);
+    this.northTurbine = new THREE.Group();
+    this.northTurbine.position.set(-27.0, 8.9, -63.4);
+    for (let b = 0; b < 3; b += 1) {
+      const blade = new THREE.Group();
+      blade.rotation.z = (b * Math.PI * 2) / 3;
+      this.addShapeMesh(new THREE.BoxGeometry(0.32, 3.2, 0.08), 0xe2e8f0, 0, 1.65, 0, {}, blade);
+      this.northTurbine.add(blade);
+    }
+    this.root.add(this.northTurbine);
+  }
+
+  buildBusStopShelters() {
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.35, flatShading: true });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0.38,
+      roughness: 0.1,
+      metalness: 0.2,
+      flatShading: true,
+    });
+    const benchMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.72, flatShading: true });
+    const busBlueMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.38,
+      roughness: 0.4,
+      flatShading: true,
+    });
+    const busGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xeab308,
+      emissiveIntensity: 0.45,
+      roughness: 0.35,
+      flatShading: true,
+    });
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, flatShading: true });
+
+    for (const stop of BUS_STOPS) {
+      const g = new THREE.Group();
+      g.userData.triggerId = stop.triggerId;
+      g.position.set(stop.x, 0, stop.z);
+      if (stop.facing < 0) g.rotation.y = Math.PI;
+
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 1.5), curbMat);
+      pad.position.set(0, 0.07, 0);
+      pad.receiveShadow = true;
+
+      const yellowEdge = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.15, 0.22), busGoldMat);
+      yellowEdge.position.set(0, 0.075, 0.64);
+
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.5, 0.16), steelMat);
+      postL.position.set(-1.65, 1.32, -0.45);
+      const postM = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.5, 0.16), steelMat);
+      postM.position.set(0, 1.32, -0.45);
+      const postR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.5, 0.16), steelMat);
+      postR.position.set(1.65, 1.32, -0.45);
+
+      const glassBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.0, 0.08), glassMat);
+      glassBack.position.set(0, 1.35, -0.45);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.18, 1.4), steelMat);
+      roof.position.set(0, 2.58, 0.05);
+      roof.castShadow = true;
+      const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(3.86, 0.1, 1.46), busBlueMat);
+      roofTrim.position.set(0, 2.66, 0.05);
+
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.42, 0.5), benchMat);
+      bench.position.set(-0.35, 0.35, -0.05);
+      bench.castShadow = true;
+
+      const mapBoard = this.createSignBoardMesh('BUS STOP', stop.name.slice(0, 20), '#38bdf8', '#090d16', 2.4, 0.72);
+      mapBoard.position.set(0, 3.1, 0.08);
+
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.9, 6), steelMat);
+      pole.position.set(1.9, 1.45, 0.3);
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.12), busBlueMat);
+      badge.position.set(1.9, 2.75, 0.3);
+      const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.24), busGoldMat);
+      beacon.position.set(1.9, 3.12, 0.3);
+
+      const bin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.68, 0.42), steelMat);
+      bin.position.set(-1.9, 0.44, 0.1);
+
+      g.add(pad, yellowEdge, postL, postM, postR, glassBack, roof, roofTrim, bench, mapBoard, pole, badge, beacon, bin);
+      this.root.add(g);
     }
   }
 
@@ -1324,8 +1586,8 @@ export class CityBuilder {
         wheel.rotation.z -= c.dir * c.currentSpeed * dt * 1.4;
       }
 
-      if (c.dir > 0 && c.group.position.x > 70) c.group.position.x = -70;
-      if (c.dir < 0 && c.group.position.x < -70) c.group.position.x = 70;
+      if (c.dir > 0 && c.group.position.x > 88) c.group.position.x = -88;
+      if (c.dir < 0 && c.group.position.x < -88) c.group.position.x = 88;
     }
 
     // Social & Contact Station animations
@@ -1451,6 +1713,30 @@ export class CityBuilder {
     }
     for (const cone of this.visionScanCones) {
       cone.rotation.z = Math.sin(elapsed * 2.2 + cone.userData.phase) * 0.24;
+    }
+    if (this.iyalCore && this.iyalRing) {
+      this.iyalCore.rotation.y = elapsed * 1.4;
+      this.iyalCore.position.y = 7.4 + Math.sin(elapsed * 2.4) * 0.24;
+      this.iyalRing.rotation.x = Math.PI / 3 + Math.sin(elapsed * 0.8) * 0.3;
+      this.iyalRing.rotation.y = -elapsed * 1.1;
+    }
+    if (this.codeHutHelix) {
+      this.codeHutHelix.rotation.y = elapsed * 1.3;
+      this.codeHutHelix.position.y = 9.2 + Math.sin(elapsed * 2.1) * 0.2;
+    }
+    if (this.agenticCore) {
+      this.agenticCore.rotation.y = elapsed * 1.5;
+      this.agenticCore.position.y = 9.4 + Math.cos(elapsed * 2.2) * 0.22;
+    }
+    if (this.lighthousePivot) {
+      this.lighthousePivot.rotation.y = elapsed * 0.9;
+    }
+    if (this.northTurbine) {
+      this.northTurbine.rotation.z = -elapsed * 2.1;
+    }
+    for (const boat of this.harborBoats) {
+      boat.position.y = boat.userData.baseY + Math.sin(elapsed * 1.8 + boat.userData.phase) * 0.14;
+      boat.rotation.z = Math.sin(elapsed * 1.5 + boat.userData.phase) * 0.05;
     }
 
     // Smart VisionSafe traffic signal updated above

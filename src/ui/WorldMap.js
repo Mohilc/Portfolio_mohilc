@@ -1,4 +1,4 @@
-import { INTERACTIVE_TRIGGERS, ROOMS, WORLD_BOUNDS } from '../world/HouseData.js';
+import { BUS_STOPS, INTERACTIVE_TRIGGERS, ROOMS, WORLD_BOUNDS } from '../world/HouseData.js';
 import { soundService } from '../services/soundService.js';
 
 export function worldToMapPx(wx, wz, width, height) {
@@ -46,6 +46,7 @@ export class WorldMap {
     onTeleportPoint,
     onSetWaypoint,
     onCallTaxi,
+    onCallBus,
     onOpenTrigger,
   }) {
     this.minimapCanvas = minimapCanvas;
@@ -58,6 +59,7 @@ export class WorldMap {
     this.onTeleportPoint = onTeleportPoint;
     this.onSetWaypoint = onSetWaypoint;
     this.onCallTaxi = onCallTaxi;
+    this.onCallBus = onCallBus;
     this.onOpenTrigger = onOpenTrigger;
 
     this.selectedTrigger = INTERACTIVE_TRIGGERS[0];
@@ -212,13 +214,20 @@ export class WorldMap {
           <p class="hint-text">${t.prompt}</p>
         </div>
         <div class="detail-actions">
-          <button class="pixel-btn accent small" id="map-btn-taxi">🚖 CALL TAXI HERE</button>
+          <button class="pixel-btn accent small" id="map-btn-bus">🚌 BUS HERE</button>
+          <button class="pixel-btn accent small" id="map-btn-taxi">🚖 TAXI HERE</button>
           <button class="pixel-btn small" id="map-btn-teleport">⚡ TELEPORT</button>
           <button class="pixel-btn small" id="map-btn-waypoint">📍 WAYPOINT</button>
           <button class="pixel-btn small" id="map-btn-open">OPEN PANEL</button>
         </div>
       </div>
     `;
+
+    this.selectionEl.querySelector('#map-btn-bus')?.addEventListener('click', () => {
+      soundService.playHorn();
+      this.close();
+      if (this.onCallBus) this.onCallBus({ x: t.x, z: t.z, title: t.title });
+    });
 
     this.selectionEl.querySelector('#map-btn-taxi').addEventListener('click', () => {
       soundService.playHorn();
@@ -299,13 +308,32 @@ export class WorldMap {
       ctx.restore();
     }
 
-    // VisionSafe AI Avenue, Smart Overpass Gantry & South Boulevard
-    mapRect(0, 24, 132, 8, '#1e293b');
-    mapRect(0, 24, 132, 0.8, '#facc15');
+    // VisionSafe AI Avenue, Perimeter Ring Roads, Cross Streets & South Boulevard
+    mapRect(0, 24, 180, 8, '#1e293b');
+    mapRect(0, 24, 180, 0.8, '#facc15');
     mapRect(-16, 24, 1.4, 12, '#22d3ee'); // VisionSafe AI Highway Gantry
-    mapRect(0, 59, 132, 6, '#1e293b');
-    for (const cx of [-34, 0, 31]) {
+    mapRect(0, 59.5, 180, 6.2, '#1e293b');
+    mapRect(0, -16.5, 176, 5.2, '#1e293b');
+    mapRect(-66, 21, 5.4, 78, '#1e293b');
+    mapRect(66, 21, 5.4, 78, '#1e293b');
+    mapRect(-21, 21, 4.4, 78, '#1e293b');
+    mapRect(21, 21, 4.4, 78, '#1e293b');
+    for (const cx of [-66, -34, 0, 31, 66]) {
       mapRect(cx, 24, 4.4, 7.8, '#e2e8f0');
+    }
+
+    // Expanded New Repo Districts & Coastal Eco Harbor
+    mapRect(-78, 2, 12, 11, '#ea580c'); // IYAL Rust Edge-AI Foundry
+    mapRect(-78, 44, 12, 11, '#2563eb'); // CodeHut Python & ML Campus
+    mapRect(78, 2, 12, 11, '#9333ea'); // Agentic Cloud Citadel
+    mapRect(0, 80, 184, 24, '#0284c7'); // Southern Eco Harbor Bay
+    mapRect(0, 74, 9.6, 20, '#92400e'); // Wooden Pier Boardwalk
+    mapRect(0, 78, 4.4, 4.4, '#ef4444'); // Candy-Striped Lighthouse
+    mapRect(-36, -64, 5.6, 5.6, '#22c55e'); // North Wind Ridge Lookout
+
+    // Bus Stop Shelters along Transit Loop
+    for (const s of BUS_STOPS) {
+      mapRect(s.x, s.z, 3.6, 1.8, '#38bdf8');
     }
 
     // Downtown City Fountain Plaza, NASA Dome, HackSphere Arena, GitHub Tower & Resume Rotunda
@@ -345,12 +373,13 @@ export class WorldMap {
       }
     }
 
-    // Live Parked / Driven Vehicles (Cycle, Motorbike, Taxi)
+    // Live Parked / Driven Vehicles (Cycle, Motorbike, Taxi, City Express Bus)
     if (vehicles) {
       const vStyles = [
         { v: vehicles.cycle, color: '#4ade80', label: 'CYCLE' },
         { v: vehicles.motorbike, color: '#fb7185', label: 'BIKE' },
         { v: vehicles.taxi, color: '#facc15', label: 'TAXI' },
+        { v: vehicles.bus, color: '#38bdf8', label: 'BUS' },
       ];
       for (const item of vStyles) {
         if (!item.v) continue;

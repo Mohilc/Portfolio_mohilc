@@ -12,7 +12,7 @@ import { LightingSystem } from './engine/LightingSystem.js';
 import { PhysicsSystem } from './engine/PhysicsSystem.js';
 import { DroneController } from './engine/DroneController.js';
 import { VehicleSystem } from './engine/VehicleSystem.js';
-import { ROOMS } from './world/HouseData.js';
+import { BUS_STOPS, ROOMS, WORLD_BOUNDS } from './world/HouseData.js';
 import { HouseBuilder } from './world/HouseBuilder.js';
 import { CityBuilder } from './world/CityBuilder.js';
 import { WorldEntities } from './world/WorldEntities.js';
@@ -142,6 +142,12 @@ const drawer = new InteractiveDrawer({
   onToggleDrone: (forceState) => toggleDroneMode(forceState),
   onMountVehicle: (vType) => mountRide(vType),
   onTaxiDispatch: (dest) => dispatchTaxiTo(dest),
+  onBusDispatch: (dest) => dispatchBusTo(dest),
+  getBusStatus: () => ({
+    ...vehicleSystem.getBusStatus(),
+    playerX: physicsSystem.player.x,
+    playerZ: physicsSystem.player.z,
+  }),
   avatarModal,
   githubModal,
 });
@@ -197,30 +203,39 @@ function mountRide(type) {
   } else if (type === 'motorbike') {
     soundService.playHorn();
     hud.showToast('🏍 Riding Turbo Motorbike Outdoors · WASD Drive · H Horn · F Exit');
+  } else if (type === 'bus') {
+    soundService.playHorn();
+    hud.showToast('🚌 Boarding Mohil Express City Bus · Tap Roads / WASD Drive · H Horn · F Exit');
   } else {
     soundService.playHorn();
     hud.showToast('🚖 Driving Yellow Cab Outdoors · Pick Dest or WASD Steer · F Exit');
   }
   particlePool.emitBurst(physicsSystem.player.x, 1.0, physicsSystem.player.z, 10);
   touchControls.setRideMode(true);
+  const activeCarrier = vehicleSystem.vehicles[type] || vehicleSystem.vehicles.taxi;
   hud.setRideStatus(
     vehicleSystem.getActiveMountPosition(),
-    vehicleSystem.vehicles.taxi.phase,
-    vehicleSystem.vehicles.taxi.target?.title
+    activeCarrier?.phase || 'driving',
+    activeCarrier?.target?.title,
+    type
   );
 }
 
 function exitRide() {
   const taxi = vehicleSystem.vehicles.taxi;
-  if (!vehicleSystem.activeVehicle && taxi.phase !== 'arriving') return;
+  const bus = vehicleSystem.vehicles.bus;
+  if (!vehicleSystem.activeVehicle && taxi.phase !== 'arriving' && bus.phase !== 'arriving') return;
   const prev = vehicleSystem.dismount();
   taxi.phase = 'parked';
   taxi.pickupPos = null;
   taxi.pendingDest = null;
+  bus.phase = 'route';
+  bus.pickupPos = null;
+  bus.pendingDest = null;
 
   if (prev && vehicleSystem.vehicles[prev]) {
     const v = vehicleSystem.vehicles[prev];
-    const exitX = prev === 'taxi' ? v.x + 1.2 : v.x;
+    const exitX = prev === 'taxi' || prev === 'bus' ? v.x + (prev === 'bus' ? 1.8 : 1.2) : v.x;
     physicsSystem.teleportPlayer(exitX, v.z);
     avatarBuilder.root.position.set(physicsSystem.player.x, 0, physicsSystem.player.z);
   }
@@ -241,6 +256,22 @@ function openTaxiDispatcher() {
     kind: 'call_taxi',
     markerPos: [physicsSystem.player.x, 2.2, physicsSystem.player.z],
   });
+}
+
+function openBusService(stopTrigger = null) {
+  cameraRig.unlock();
+  if (droneController.state.active) toggleDroneMode(false);
+  if (worldMap.isOpen()) worldMap.close();
+  drawer.open(
+    stopTrigger || {
+      id: 'city-bus-express',
+      roomId: 'avenue',
+      title: 'CITY EXPRESS BUS SERVICE',
+      kind: 'bus_service',
+      stopId: BUS_STOPS[0].id,
+      markerPos: [vehicleSystem.vehicles.bus.x, 3.2, vehicleSystem.vehicles.bus.z],
+    }
+  );
 }
 
 function openPassportModal() {
@@ -294,10 +325,44 @@ function dispatchTaxiTo(destination) {
   }
 }
 
+function dispatchBusTo(destination) {
+  if (droneController.state.active) toggleDroneMode(false);
+  if (drawer.isOpen()) drawer.close();
+  if (worldMap.isOpen()) worldMap.close();
+  if (vehicleSystem.activeVehicle && vehicleSystem.activeVehicle !== 'bus') {
+    vehicleSystem.dismount();
+  }
+  const status = vehicleSystem.callBus({ x: physicsSystem.player.x, z: physicsSystem.player.z }, destination);
+  soundService.playHorn();
+  particlePool.emitBurst(physicsSystem.player.x, 1.2, physicsSystem.player.z, 10);
+  touchControls.setRideMode(Boolean(vehicleSystem.activeVehicle));
+  hud.setRideStatus(
+    vehicleSystem.getActiveMountPosition(),
+    vehicleSystem.vehicles.bus.phase,
+    destination?.title,
+    'bus'
+  );
+  if (status === 'arriving') {
+    hud.showToast(
+      destination?.title
+        ? `🚌 Mohil Express Bus coming to board you -> ${destination.title}!`
+        : '🚌 Mohil Express Bus coming to pick you up!'
+    );
+  } else {
+    hud.showToast(
+      destination?.title ? `🚌 All aboard! Traveling to ${destination.title}.` : '🚌 Boarded Mohil Express City Bus!'
+    );
+  }
+}
+
 function toggleDroneMode(forceState) {
   const next = typeof forceState === 'boolean' ? forceState : !droneController.state.active;
   if (next) {
-    if (vehicleSystem.activeVehicle || vehicleSystem.vehicles.taxi.phase === 'arriving') {
+    if (
+      vehicleSystem.activeVehicle ||
+      vehicleSystem.vehicles.taxi.phase === 'arriving' ||
+      vehicleSystem.vehicles.bus.phase === 'arriving'
+    ) {
       exitRide();
     }
     if (drawer.isOpen()) drawer.close();
@@ -341,6 +406,7 @@ const worldMap = new WorldMap({
   onTeleportPoint: teleportToPoint,
   onSetWaypoint: (wp) => tourGuide.setCustomWaypoint(wp),
   onCallTaxi: (dest) => dispatchTaxiTo(dest),
+  onCallBus: (dest) => dispatchBusTo(dest),
   onOpenTrigger: (trigger) => activateTrigger(trigger),
 });
 
@@ -352,6 +418,10 @@ function activateTrigger(trigger) {
     const n = (store.getState().world.visitedStations || []).length;
     avatarBuilder.triggerCelebration(1.1);
     hud.showToast(`⭐ Stamped "${trigger.title}" in Passport! (${n} visited)`);
+  }
+  if (trigger.kind === 'bus_service') {
+    openBusService(trigger);
+    return;
   }
   drawer.open(trigger);
 }
@@ -420,6 +490,7 @@ const hud = new HudController(store, {
     soundService.playCollect();
   },
   onCallTaxi: () => openTaxiDispatcher(),
+  onCallBus: () => openBusService(),
   onMountCycle: () => mountRide('cycle'),
   onMountMoto: () => mountRide('motorbike'),
   onExitRide: () => exitRide(),
@@ -448,6 +519,7 @@ function getCanvasWorldPick(clientX, clientY) {
     vehicleSystem.vehicles.cycle.group,
     vehicleSystem.vehicles.motorbike.group,
     vehicleSystem.vehicles.taxi.group,
+    vehicleSystem.vehicles.bus.group,
     houseBuilder.root,
     cityBuilder.root,
   ].filter(Boolean);
@@ -471,8 +543,8 @@ function resolveScreenGroundTarget(clientX, clientY, allowTriggerPick = false) {
   return {
     trigger: null,
     point: {
-      x: Math.max(-64, Math.min(64, base.x + forward.x * 4.5)),
-      z: Math.max(-52, Math.min(64, base.z + forward.z * 4.5)),
+      x: Math.max(WORLD_BOUNDS.minX + 1.5, Math.min(WORLD_BOUNDS.maxX - 1.5, base.x + forward.x * 4.5)),
+      z: Math.max(WORLD_BOUNDS.minZ + 1.5, Math.min(WORLD_BOUNDS.maxZ - 1.5, base.z + forward.z * 4.5)),
     },
   };
 }
@@ -482,6 +554,9 @@ function setWalkDestination(point) {
   if (vehicleSystem.activeVehicle === 'taxi' && vehicleSystem.vehicles.taxi.phase === 'autopilot') {
     vehicleSystem.vehicles.taxi.phase = 'driving';
     vehicleSystem.vehicles.taxi.target = null;
+  } else if (vehicleSystem.activeVehicle === 'bus' && vehicleSystem.vehicles.bus.phase === 'autopilot') {
+    vehicleSystem.vehicles.bus.phase = 'driving';
+    vehicleSystem.vehicles.bus.target = null;
   }
   tapWalkTarget = {
     x: point.x,
@@ -835,6 +910,25 @@ function animate() {
             : `🚖 Arrived at ${title}! Press [F] to exit cab or keep driving.`
         );
       },
+      onBusPickup: (bus, droppedAtGate) => {
+        soundService.playHorn();
+        particlePool.emitBurst(bus.x, 1.6, bus.z, 14);
+        touchControls.setRideMode(true);
+        hud.showToast(
+          droppedAtGate
+            ? '🚌 Boarded outside Front Gate! All aboard Mohil Express.'
+            : '🚌 All aboard Mohil Express City Bus! Sit back & enjoy the ride.'
+        );
+      },
+      onBusArrived: (title, bus, wasGateDrop) => {
+        soundService.playBell();
+        particlePool.emitBurst(bus.x, 1.8, bus.z, 14);
+        hud.showToast(
+          wasGateDrop
+            ? `🚪 Bus arrived at ${title} (Front Gate)! Hop off [F] & walk inside.`
+            : `🚌 Arrived at ${title}! Tap EXIT [F] or pick another stop.`
+        );
+      },
       onBlockedHouse: () => {
         const now = performance.now();
         if (now - lastBlockToastAt > 2200) {
@@ -891,13 +985,14 @@ function animate() {
   }
 
   const taxiPhase = vehicleSystem.vehicles.taxi.phase;
-  if (mountPos || taxiPhase === 'arriving') {
+  const busPhase = vehicleSystem.vehicles.bus.phase;
+  if (mountPos || taxiPhase === 'arriving' || busPhase === 'arriving') {
     wasRidingUi = true;
-    const destLabel =
-      vehicleSystem.vehicles.taxi.target?.title ||
-      vehicleSystem.vehicles.taxi.pendingDest?.title ||
-      null;
-    hud.setRideStatus(mountPos, taxiPhase, destLabel);
+    const isBus = mountPos?.id === 'bus' || (!mountPos && busPhase === 'arriving');
+    const carrier = isBus ? vehicleSystem.vehicles.bus : vehicleSystem.vehicles.taxi;
+    const carrierPhase = carrier.phase;
+    const destLabel = carrier.target?.title || carrier.pendingDest?.title || null;
+    hud.setRideStatus(mountPos, carrierPhase, destLabel, isBus ? 'bus' : 'taxi');
   } else if (wasRidingUi) {
     wasRidingUi = false;
     hud.setRideStatus(null, 'parked', null);

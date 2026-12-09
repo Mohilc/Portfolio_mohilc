@@ -1,18 +1,43 @@
 /**
- * Authoritative layout for the entire open world themed around Mohilc's GitHub repositories:
+ * Authoritative layout for the entire expanded open world themed around Mohilc's GitHub repositories:
  * - Homestead (4 interior rooms + Pookalam Patio)
- * - VisionSafe AI Avenue & Crosswalks
- * - West AgriVision AI Farm, Neighbor Cottage & Sports Park
- * - East Hoshiko Byte Cafe & Rescue Rover Test Arena
- * - South Central Fountain Plaza, NASA Space Observatory & GitHub Innovation Tower
- * - North Munnar Tea Hills & Scenic Gazebo
+ * - VisionSafe AI Avenue, Crosswalks, Ring Roads & 9-Stop City Express Bus Route
+ * - Far West IYAL Rust Edge-AI Foundry (IYAL_model) & CodeHut Python Study Campus
+ * - West AgriVision AI Farm, House-Price ML Villa & Sports Park
+ * - East Hoshiko Byte Cafe, Rescue Rover Test Arena & Far East Agentic Cloud Citadel
+ * - South Central Fountain Plaza, NASA Observatory, GitHub Innovation Tower, Resume Pavilion & Eco Harbor Lighthouse
+ * - North Munnar Tea Hills, Gazebo & Northern Pine Wind Ridge
  */
 export const WORLD_BOUNDS = {
-  minX: -66,
-  maxX: 66,
-  minZ: -56,
-  maxZ: 66,
+  minX: -92,
+  maxX: 92,
+  minZ: -80,
+  maxZ: 92,
 };
+
+export const CITY_BUS_TRIGGER = {
+  id: 'city-bus-express',
+  roomId: 'avenue',
+  title: 'MOHIL EXPRESS CITY BUS',
+  prompt: 'Board or dispatch City Express Bus across all 9 world stops',
+  kind: 'bus_service',
+  x: -7.5,
+  z: 21.8,
+  radius: 2.5,
+  markerPos: [-7.5, 3.2, 21.8],
+};
+
+export const BUS_STOPS = [
+  { id: 'stop-homestead', triggerId: 'bus-stop-homestead', name: 'Homestead Main Gate', x: -7.5, z: 18.9, stopX: -7.5, stopZ: 21.1, roadZ: 22.0, facing: 1 },
+  { id: 'stop-iyal', triggerId: 'bus-stop-iyal', name: 'IYAL Rust Edge-AI Stop', x: -74.0, z: 18.9, stopX: -74.0, stopZ: 21.1, roadZ: 22.0, facing: 1 },
+  { id: 'stop-codehut', triggerId: 'bus-stop-codehut', name: 'CodeHut Python Campus', x: -74.0, z: 29.1, stopX: -74.0, stopZ: 26.9, roadZ: 26.0, facing: -1 },
+  { id: 'stop-nasa', triggerId: 'bus-stop-nasa', name: 'NASA & City Plaza', x: -25.5, z: 29.1, stopX: -25.5, stopZ: 26.9, roadZ: 26.0, facing: -1 },
+  { id: 'stop-harbor', triggerId: 'bus-stop-harbor', name: 'Eco Harbor & Lighthouse', x: 9.0, z: 63.6, stopX: 9.0, stopZ: 61.2, roadZ: 60.0, facing: -1 },
+  { id: 'stop-resume', triggerId: 'bus-stop-resume', name: 'Tower & Resume Pavilion', x: 42.0, z: 29.1, stopX: 42.0, stopZ: 26.9, roadZ: 26.0, facing: -1 },
+  { id: 'stop-agentic', triggerId: 'bus-stop-agentic', name: 'Agentic Cloud Citadel', x: 74.0, z: 18.9, stopX: 74.0, stopZ: 21.1, roadZ: 22.0, facing: 1 },
+  { id: 'stop-cafe', triggerId: 'bus-stop-cafe', name: 'Hoshiko Cafe & Rover Arena', x: 31.0, z: 18.9, stopX: 31.0, stopZ: 21.1, roadZ: 22.0, facing: 1 },
+  { id: 'stop-munnar', triggerId: 'bus-stop-munnar', name: 'Munnar Hills & Wind Ridge', x: 10.5, z: -20.2, stopX: 10.5, stopZ: -17.9, roadZ: -16.5, facing: 1 },
+];
 
 // Strict outdoor boundary enclosing the entire 4-room house and front porch steps.
 // Vehicles (cycle, motorbike, taxi) are blocked from entering this zone.
@@ -86,6 +111,34 @@ export const ROOMS = [
     spawn: { x: 31, z: 15.0 },
   },
   {
+    id: 'iyal-foundry',
+    name: 'IYAL RUST EDGE-AI LAB',
+    subtitle: 'Pure-Rust On-Device LLM, RAG & ESP32 IoT Foundry',
+    bounds: { minX: -92, maxX: -66, minZ: -16, maxZ: 18 },
+    spawn: { x: -78, z: 10.5 },
+  },
+  {
+    id: 'codehut-campus',
+    name: 'CODEHUT PYTHON CAMPUS',
+    subtitle: 'code-hut-py, Yuva Intern & ML Study Academy',
+    bounds: { minX: -92, maxX: -66, minZ: 30, maxZ: 62 },
+    spawn: { x: -78, z: 35.5 },
+  },
+  {
+    id: 'agentic-cloud',
+    name: 'AGENTIC CLOUD CITADEL',
+    subtitle: 'MeiyonPersonalAI, AgenticEmail & Cloud Automation',
+    bounds: { minX: 66, maxX: 92, minZ: -16, maxZ: 18 },
+    spawn: { x: 78, z: 10.5 },
+  },
+  {
+    id: 'eco-harbor',
+    name: 'ECO HARBOR & LIGHTHOUSE',
+    subtitle: 'Eco-Launch Waterfront Pier, Sailboats & Beacon',
+    bounds: { minX: -92, maxX: 92, minZ: 62, maxZ: 92 },
+    spawn: { x: 0, z: 68.5 },
+  },
+  {
     id: 'city-park',
     name: 'AGRIVISION FARM & PARK',
     subtitle: 'Crop AI Greenhouse & Sports Pitch',
@@ -96,28 +149,28 @@ export const ROOMS = [
     id: 'avenue',
     name: 'VISIONSAFE AI AVENUE',
     subtitle: 'Smart Road Safety & Crosswalks',
-    bounds: { minX: -66, maxX: 66, minZ: 18, maxZ: 30 },
+    bounds: { minX: -92, maxX: 92, minZ: 18, maxZ: 30 },
     spawn: { x: 0, z: 20.0 },
   },
   {
     id: 'resume-office',
     name: 'RESUME & CV PAVILION',
     subtitle: 'Dedicated Standalone Resume Building & Career Hub',
-    bounds: { minX: 43, maxX: 66, minZ: 30, maxZ: 66 },
+    bounds: { minX: 43, maxX: 66, minZ: 30, maxZ: 62 },
     spawn: { x: 52, z: 36.5 },
   },
   {
     id: 'downtown-skyline',
     name: 'DOWNTOWN SKYLINE',
     subtitle: 'NASA Observatory & GitHub Tower',
-    bounds: { minX: -66, maxX: 66, minZ: 30, maxZ: 66 },
+    bounds: { minX: -66, maxX: 66, minZ: 30, maxZ: 62 },
     spawn: { x: 32, z: 35.5 },
   },
   {
     id: 'meadow',
     name: 'MUNNAR TEA HILLS',
-    subtitle: 'Terraced Hills & Earth Bloom Overlook',
-    bounds: { minX: -66, maxX: 66, minZ: -56, maxZ: 18 },
+    subtitle: 'Terraced Hills, Wind Ridge & Earth Bloom Overlook',
+    bounds: { minX: -92, maxX: 92, minZ: -80, maxZ: -16 },
     spawn: { x: 0, z: -21.5 },
   },
 ];
@@ -189,6 +242,22 @@ export const FURNITURE_COLLIDERS = [
   { id: 'col-munnar-gazebo', x: 0.0, z: -28.0, w: 5.0, d: 5.0 },
   { id: 'col-visionsafe-gantry-n', x: -16.0, z: 18.1, w: 0.7, d: 0.7 },
   { id: 'col-visionsafe-gantry-s', x: -16.0, z: 30.4, w: 0.7, d: 0.7 },
+
+  // Expanded World Districts & Harbor Landmarks
+  { id: 'col-iyal-foundry', x: -78.0, z: 2.0, w: 12.0, d: 11.0 },
+  { id: 'col-codehut-campus', x: -78.0, z: 44.0, w: 12.0, d: 11.0 },
+  { id: 'col-agentic-cloud', x: 78.0, z: 2.0, w: 12.0, d: 11.0 },
+  { id: 'col-eco-lighthouse', x: 0.0, z: 78.0, w: 4.4, d: 4.4 },
+  { id: 'col-north-lookout', x: -36.0, z: -64.0, w: 5.6, d: 5.6 },
+
+  // 9 Detailed City Express Bus Stop Shelters
+  ...BUS_STOPS.map((s) => ({
+    id: `col-${s.id}`,
+    x: s.x,
+    z: s.z,
+    w: 4.0,
+    d: 1.0,
+  })),
 ];
 
 export const INTERACTIVE_TRIGGERS = [
@@ -523,6 +592,87 @@ export const INTERACTIVE_TRIGGERS = [
     radius: 2.5,
     markerPos: [-16.0, 4.9, 29.8],
   },
+  // Expanded World Landmarks & New GitHub Repo Districts
+  {
+    id: 'iyal-foundry',
+    roomId: 'iyal-foundry',
+    title: 'IYAL RUST EDGE-AI FOUNDRY',
+    prompt: 'Open Mohilc/IYAL_model — Pure-Rust LLM, OKF+RAG & ESP32 Node',
+    kind: 'iyal_foundry',
+    x: -78.0,
+    z: 10.0,
+    radius: 3.0,
+    markerPos: [-78.0, 4.8, 7.6],
+  },
+  {
+    id: 'codehut-campus',
+    roomId: 'codehut-campus',
+    title: 'CODEHUT PYTHON & ML CAMPUS',
+    prompt: 'Open code-hut-py, yuva-intern, ML Study & Internship Repos',
+    kind: 'codehut_campus',
+    x: -78.0,
+    z: 36.2,
+    radius: 3.0,
+    markerPos: [-78.0, 4.5, 38.4],
+  },
+  {
+    id: 'agentic-cloud',
+    roomId: 'agentic-cloud',
+    title: 'AGENTIC CLOUD CITADEL',
+    prompt: 'Open MeiyonPersonalAI, AgenticEmail, CynexAI & Elrics-Task',
+    kind: 'agentic_cloud',
+    x: 78.0,
+    z: 10.0,
+    radius: 3.0,
+    markerPos: [78.0, 4.8, 7.6],
+  },
+  {
+    id: 'eco-harbor',
+    roomId: 'eco-harbor',
+    title: 'ECO HARBOR & LIGHTHOUSE PIER',
+    prompt: 'Open Eco-Launch Website Craft, Earth-Bloom & Munnar Web',
+    kind: 'eco_harbor',
+    x: 0.0,
+    z: 73.0,
+    radius: 3.2,
+    markerPos: [0.0, 6.0, 78.0],
+  },
+  {
+    id: 'north-ridge-lookout',
+    roomId: 'meadow',
+    title: 'NORTH RIDGE ECO WIND LOOKOUT',
+    prompt: 'Scenic Wind Ridge Pavilion & Deep-Learning Environmental Notes',
+    kind: 'munnar_hills',
+    x: -36.0,
+    z: -59.5,
+    radius: 2.8,
+    markerPos: [-36.0, 3.6, -64.0],
+  },
+  ...BUS_STOPS.map((s) => ({
+    id: s.triggerId,
+    roomId:
+      s.id === 'stop-iyal'
+        ? 'iyal-foundry'
+        : s.id === 'stop-codehut'
+          ? 'codehut-campus'
+          : s.id === 'stop-agentic'
+            ? 'agentic-cloud'
+            : s.id === 'stop-harbor'
+              ? 'eco-harbor'
+              : s.id === 'stop-munnar'
+                ? 'meadow'
+                : s.id === 'stop-cafe'
+                  ? 'byte-cafe'
+                  : 'avenue',
+    title: `BUS STOP: ${s.name.toUpperCase()}`,
+    prompt: `Board or dispatch City Express Bus to any of the 9 world districts`,
+    kind: 'bus_service',
+    stopId: s.id,
+    x: s.stopX,
+    z: s.stopZ,
+    radius: 2.3,
+    markerPos: [s.x, 3.2, s.z],
+  })),
 ];
 
 export function detectRoomAt(x, z) {

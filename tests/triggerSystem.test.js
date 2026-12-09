@@ -129,7 +129,7 @@ describe('Room detection, collision clamping, and proximity triggers', () => {
     });
     expect(hitNasa.trigger?.id).toBe('nasa-observatory');
 
-    // Tapping center of screen aimed at open lawn picks groundPoint with null trigger
+    // Open lawn tap returns groundPoint without opening any trigger
     rig.target.set(0, 0.0, 15.5);
     rig.syncCameraTransform();
     const hitGround = triggerSys.pickFromScreen(0, 0, rig.camera, {
@@ -137,5 +137,16 @@ describe('Room detection, collision clamping, and proximity triggers', () => {
     });
     expect(hitGround.trigger).toBeNull();
     expect(hitGround.groundPoint).toBeTruthy();
+
+    // Expanded districts (IYAL_model Rust Foundry, CodeHut, Agentic Cloud, Eco Harbor) & Bus Stops resolve cleanly
+    expect(detectRoomAt(-78, 2).id).toBe('iyal-foundry');
+    expect(detectRoomAt(-78, 44).id).toBe('codehut-campus');
+    expect(detectRoomAt(78, 2).id).toBe('agentic-cloud');
+    expect(detectRoomAt(0, 76).id).toBe('eco-harbor');
+    expect(findTriggerAtWorldPoint({ x: -78.0, y: 3.0, z: 2.0 })?.id).toBe('iyal-foundry');
+    expect(findTriggerAtWorldPoint({ x: -78.0, y: 3.0, z: 44.0 })?.id).toBe('codehut-campus');
+    expect(findTriggerAtWorldPoint({ x: 78.0, y: 3.0, z: 2.0 })?.id).toBe('agentic-cloud');
+    expect(findTriggerAtWorldPoint({ x: 0.0, y: 4.0, z: 78.0 })?.id).toBe('eco-harbor');
+    expect(findTriggerAtWorldPoint({ x: -7.5, y: 1.8, z: 18.9 })?.id).toBe('bus-stop-homestead');
   });
 });

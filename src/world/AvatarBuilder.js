@@ -58,47 +58,93 @@ export class AvatarBuilder {
       this.modelGroup.remove(child);
     }
 
-    const { skinTone, hairStyle, hairColor, outfitColor, pantsColor, accessory } = avatarConfig;
+    const {
+      gender = 'male',
+      outfitStyle = 'casual',
+      skinTone,
+      hairStyle,
+      hairColor,
+      outfitColor,
+      pantsColor,
+      accessory,
+    } = avatarConfig;
+    const isFemale = gender === 'female';
+    const legSpread = isFemale ? 0.13 : 0.15;
+    const legW = isFemale ? 0.19 : 0.22;
+    const shoulderX = isFemale ? 0.34 : 0.4;
+    const armW = isFemale ? 0.16 : 0.2;
+    const chestW = isFemale ? 0.48 : 0.58;
+    const chestD = isFemale ? 0.27 : 0.32;
 
     // Legs (pivoted at hip y = 0.65)
     const leftLegPivot = new THREE.Group();
-    leftLegPivot.position.set(-0.15, 0.65, 0);
-    const leftLeg = makePixelPart(0.22, 0.62, 0.24, pantsColor);
+    leftLegPivot.position.set(-legSpread, 0.65, 0);
+    const usesBareLeg = isFemale && outfitStyle === 'skirt';
+    const leftLeg = makePixelPart(legW, 0.62, 0.22, usesBareLeg ? skinTone : pantsColor);
     leftLeg.position.y = -0.31;
-    const leftShoe = makePixelPart(0.24, 0.14, 0.3, '#1e293b');
+    const leftShoe = makePixelPart(legW + 0.02, 0.14, 0.28, isFemale ? '#334155' : '#1e293b');
     leftShoe.position.set(0, -0.58, 0.03);
     leftLegPivot.add(leftLeg, leftShoe);
 
     const rightLegPivot = new THREE.Group();
-    rightLegPivot.position.set(0.15, 0.65, 0);
-    const rightLeg = makePixelPart(0.22, 0.62, 0.24, pantsColor);
+    rightLegPivot.position.set(legSpread, 0.65, 0);
+    const rightLeg = makePixelPart(legW, 0.62, 0.22, usesBareLeg ? skinTone : pantsColor);
     rightLeg.position.y = -0.31;
-    const rightShoe = makePixelPart(0.24, 0.14, 0.3, '#1e293b');
+    const rightShoe = makePixelPart(legW + 0.02, 0.14, 0.28, isFemale ? '#334155' : '#1e293b');
     rightShoe.position.set(0, -0.58, 0.03);
     rightLegPivot.add(rightLeg, rightShoe);
 
-    // Torso
+    // Torso & Gender/Outfit Silhouette
     const torsoGroup = new THREE.Group();
     torsoGroup.position.set(0, 0.98, 0);
-    const chest = makePixelPart(0.58, 0.66, 0.32, outfitColor);
-    const collar = makePixelPart(0.32, 0.1, 0.34, '#f8fafc');
-    collar.position.set(0, 0.29, 0.01);
-    torsoGroup.add(chest, collar);
+    const chest = makePixelPart(chestW, 0.64, chestD, outfitColor);
+    torsoGroup.add(chest);
+
+    if (isFemale) {
+      const upperNeck = makePixelPart(0.3, 0.08, 0.29, '#f8fafc');
+      upperNeck.position.set(0, 0.29, 0.01);
+      torsoGroup.add(upperNeck);
+      if (outfitStyle === 'skirt') {
+        const skirtUpper = makePixelPart(0.54, 0.16, 0.32, pantsColor);
+        skirtUpper.position.set(0, -0.31, 0);
+        const skirtHem = makePixelPart(0.62, 0.18, 0.38, pantsColor);
+        skirtHem.position.set(0, -0.44, 0);
+        torsoGroup.add(skirtUpper, skirtHem);
+      } else if (outfitStyle === 'tunic') {
+        const belt = makePixelPart(0.51, 0.07, 0.3, '#facc15');
+        belt.position.set(0, -0.18, 0);
+        const flare = makePixelPart(0.56, 0.22, 0.34, outfitColor);
+        flare.position.set(0, -0.34, 0);
+        torsoGroup.add(belt, flare);
+      }
+    } else {
+      const collar = makePixelPart(0.32, 0.1, 0.34, '#f8fafc');
+      collar.position.set(0, 0.29, 0.01);
+      torsoGroup.add(collar);
+    }
+
+    if (outfitStyle === 'hoodie') {
+      const hoodBack = makePixelPart(chestW - 0.06, 0.22, 0.16, outfitColor);
+      hoodBack.position.set(0, 0.26, -(chestD / 2 + 0.05));
+      const pocket = makePixelPart(0.34, 0.18, 0.06, outfitColor);
+      pocket.position.set(0, -0.16, chestD / 2 + 0.02);
+      torsoGroup.add(hoodBack, pocket);
+    }
 
     // Arms (pivoted at shoulder y = 1.26)
     const leftArmPivot = new THREE.Group();
-    leftArmPivot.position.set(-0.4, 1.26, 0);
-    const leftSleeve = makePixelPart(0.2, 0.42, 0.22, outfitColor);
+    leftArmPivot.position.set(-shoulderX, 1.26, 0);
+    const leftSleeve = makePixelPart(armW, 0.42, armW + 0.02, outfitColor);
     leftSleeve.position.y = -0.18;
-    const leftHand = makePixelPart(0.18, 0.18, 0.2, skinTone);
+    const leftHand = makePixelPart(armW - 0.02, 0.18, armW, skinTone);
     leftHand.position.y = -0.46;
     leftArmPivot.add(leftSleeve, leftHand);
 
     const rightArmPivot = new THREE.Group();
-    rightArmPivot.position.set(0.4, 1.26, 0);
-    const rightSleeve = makePixelPart(0.2, 0.42, 0.22, outfitColor);
+    rightArmPivot.position.set(shoulderX, 1.26, 0);
+    const rightSleeve = makePixelPart(armW, 0.42, armW + 0.02, outfitColor);
     rightSleeve.position.y = -0.18;
-    const rightHand = makePixelPart(0.18, 0.18, 0.2, skinTone);
+    const rightHand = makePixelPart(armW - 0.02, 0.18, armW, skinTone);
     rightHand.position.y = -0.46;
     rightArmPivot.add(rightSleeve, rightHand);
 
@@ -108,24 +154,32 @@ export class AvatarBuilder {
     const head = makePixelPart(0.54, 0.54, 0.54, skinTone);
     headGroup.add(head);
 
-    // Pixel eyes, warm cheeks & subtle smile facing +Z in local avatar space
+    // Pixel eyes, eyelashes (female), cheeks & smile facing +Z in local avatar space
     const leftEye = makePixelPart(0.08, 0.1, 0.04, '#0f172a');
     leftEye.position.set(-0.12, 0.02, 0.27);
     const rightEye = makePixelPart(0.08, 0.1, 0.04, '#0f172a');
     rightEye.position.set(0.12, 0.02, 0.27);
-    const mouth = makePixelPart(0.14, 0.04, 0.03, '#7c2d12');
+    const mouth = makePixelPart(isFemale ? 0.12 : 0.14, 0.04, 0.03, isFemale ? '#e11d48' : '#7c2d12');
     mouth.position.set(0, -0.13, 0.27);
-    const cheekL = makePixelPart(0.07, 0.04, 0.025, '#fb7185');
+    const cheekColor = isFemale ? '#f43f5e' : '#fb7185';
+    const cheekL = makePixelPart(0.07, 0.04, 0.025, cheekColor);
     cheekL.position.set(-0.17, -0.07, 0.268);
-    const cheekR = makePixelPart(0.07, 0.04, 0.025, '#fb7185');
+    const cheekR = makePixelPart(0.07, 0.04, 0.025, cheekColor);
     cheekR.position.set(0.17, -0.07, 0.268);
     headGroup.add(leftEye, rightEye, mouth, cheekL, cheekR);
+    if (isFemale) {
+      const lashL = makePixelPart(0.04, 0.03, 0.03, '#0f172a');
+      lashL.position.set(-0.17, 0.06, 0.272);
+      const lashR = makePixelPart(0.04, 0.03, 0.03, '#0f172a');
+      lashR.position.set(0.17, 0.06, 0.272);
+      headGroup.add(lashL, lashR);
+    }
     this.leftEye = leftEye;
     this.rightEye = rightEye;
     this.blinkTimer = 0;
     this.celebrateTimer = 0;
 
-    // Hair Styles
+    // 360-Degree Visible Hair Styles (Male, Female & Unisex)
     if (hairStyle === 'spiky') {
       const cap = makePixelPart(0.58, 0.18, 0.58, hairColor);
       cap.position.set(0, 0.26, -0.02);
@@ -136,6 +190,14 @@ export class AvatarBuilder {
       const spike2 = makePixelPart(0.18, 0.18, 0.16, hairColor);
       spike2.position.set(0.1, 0.4, -0.04);
       headGroup.add(cap, back, spike1, spike2);
+    } else if (hairStyle === 'sidepart') {
+      const top = makePixelPart(0.58, 0.16, 0.58, hairColor);
+      top.position.set(0, 0.25, -0.01);
+      const bang = makePixelPart(0.36, 0.1, 0.14, hairColor);
+      bang.position.set(0.09, 0.2, 0.24);
+      const back = makePixelPart(0.56, 0.34, 0.12, hairColor);
+      back.position.set(0, 0.09, -0.25);
+      headGroup.add(top, bang, back);
     } else if (hairStyle === 'bob') {
       const top = makePixelPart(0.6, 0.18, 0.6, hairColor);
       top.position.set(0, 0.25, 0);
@@ -146,6 +208,40 @@ export class AvatarBuilder {
       const back = makePixelPart(0.58, 0.46, 0.14, hairColor);
       back.position.set(0, 0.02, -0.26);
       headGroup.add(top, sideL, sideR, back);
+    } else if (hairStyle === 'long') {
+      const crown = makePixelPart(0.6, 0.18, 0.58, hairColor);
+      crown.position.set(0, 0.25, -0.02);
+      const waveL = makePixelPart(0.13, 0.72, 0.36, hairColor);
+      waveL.position.set(-0.28, -0.1, -0.08);
+      const waveR = makePixelPart(0.13, 0.72, 0.36, hairColor);
+      waveR.position.set(0.28, -0.1, -0.08);
+      const flowBack = makePixelPart(0.58, 0.82, 0.16, hairColor);
+      flowBack.position.set(0, -0.15, -0.26);
+      headGroup.add(crown, waveL, waveR, flowBack);
+    } else if (hairStyle === 'ponytail') {
+      const crown = makePixelPart(0.58, 0.18, 0.58, hairColor);
+      crown.position.set(0, 0.25, -0.01);
+      const back = makePixelPart(0.56, 0.36, 0.14, hairColor);
+      back.position.set(0, 0.08, -0.25);
+      const tie = makePixelPart(0.16, 0.12, 0.12, '#f43f5e');
+      tie.position.set(0, 0.18, -0.33);
+      const tail = makePixelPart(0.18, 0.54, 0.16, hairColor);
+      tail.position.set(0, -0.04, -0.4);
+      headGroup.add(crown, back, tie, tail);
+    } else if (hairStyle === 'pigtails') {
+      const crown = makePixelPart(0.58, 0.18, 0.58, hairColor);
+      crown.position.set(0, 0.25, -0.01);
+      const back = makePixelPart(0.54, 0.32, 0.12, hairColor);
+      back.position.set(0, 0.1, -0.25);
+      const tieL = makePixelPart(0.1, 0.1, 0.1, '#facc15');
+      tieL.position.set(-0.32, 0.14, -0.06);
+      const tieR = makePixelPart(0.1, 0.1, 0.1, '#facc15');
+      tieR.position.set(0.32, 0.14, -0.06);
+      const tailL = makePixelPart(0.14, 0.48, 0.14, hairColor);
+      tailL.position.set(-0.37, -0.06, -0.08);
+      const tailR = makePixelPart(0.14, 0.48, 0.14, hairColor);
+      tailR.position.set(0.37, -0.06, -0.08);
+      headGroup.add(crown, back, tieL, tieR, tailL, tailR);
     } else if (hairStyle === 'cap') {
       const dome = makePixelPart(0.58, 0.22, 0.58, '#ef4444');
       dome.position.set(0, 0.25, 0);
@@ -165,6 +261,22 @@ export class AvatarBuilder {
       visor.material.emissiveIntensity = 0.5;
       visor.position.set(0, 0.03, 0.29);
       headGroup.add(visor);
+    } else if (accessory === 'glasses') {
+      const frameL = makePixelPart(0.16, 0.13, 0.05, '#0f172a');
+      frameL.position.set(-0.12, 0.02, 0.29);
+      const frameR = makePixelPart(0.16, 0.13, 0.05, '#0f172a');
+      frameR.position.set(0.12, 0.02, 0.29);
+      const bridge = makePixelPart(0.12, 0.03, 0.04, '#cbd5e1');
+      bridge.position.set(0, 0.03, 0.29);
+      headGroup.add(frameL, frameR, bridge);
+    } else if (accessory === 'ribbon') {
+      const wingL = makePixelPart(0.16, 0.11, 0.09, '#ec4899');
+      wingL.position.set(-0.14, 0.34, 0.08);
+      const wingR = makePixelPart(0.16, 0.11, 0.09, '#ec4899');
+      wingR.position.set(0.14, 0.34, 0.08);
+      const knot = makePixelPart(0.09, 0.09, 0.1, '#facc15');
+      knot.position.set(0, 0.34, 0.09);
+      headGroup.add(wingL, wingR, knot);
     } else if (accessory === 'headphones') {
       const band = makePixelPart(0.62, 0.08, 0.14, '#f43f5e');
       band.position.set(0, 0.34, 0);
@@ -231,7 +343,7 @@ export class AvatarBuilder {
     headLookWorldAngle = null
   ) {
     this.isMoving = isMoving;
-    this.hiddenByTaxi = ridingVehicle === 'taxi';
+    this.hiddenByTaxi = ridingVehicle === 'taxi' || ridingVehicle === 'bus';
     const visible = !this.hiddenByCamera && !this.hiddenByTaxi;
     this.modelGroup.visible = visible;
     this.contactShadow.visible = visible && !ridingVehicle;
@@ -262,7 +374,7 @@ export class AvatarBuilder {
     this.modelGroup.rotation.y = this.facingAngle;
 
     if (ridingVehicle && this.parts.leftArmPivot) {
-      if (ridingVehicle === 'taxi') return;
+      if (ridingVehicle === 'taxi' || ridingVehicle === 'bus') return;
       const isCycle = ridingVehicle === 'cycle';
       this.modelGroup.position.y = isCycle ? 0.34 : 0.24;
       this.modelGroup.scale.set(1, 1, 1);

@@ -59,7 +59,7 @@
         </button>
 
         <div id="hud-menu-panel" class="hud-menu-panel" aria-hidden="true">
-          <div class="hud-menu-section-title">LOCATIONS &amp; ROOMS (0-9)</div>
+          <div class="hud-menu-section-title">LOCATIONS, DISTRICTS &amp; ROOMS</div>
           <nav class="hud-rooms" aria-label="Room & City Quick Teleport">
             <button class="pixel-btn room-btn" data-room="patio" title="Garden Patio (1)">1. PATIO</button>
             <button class="pixel-btn room-btn" data-room="living" title="Living Lounge (2)">2. LOUNGE</button>
@@ -71,6 +71,10 @@
             <button class="pixel-btn room-btn" data-room="city-park" title="AgriVision Farm & Sports Park (8)">8. FARM</button>
             <button class="pixel-btn room-btn" data-room="meadow" title="Munnar Tea Hills Gazebo (9)">9. MUNNAR</button>
             <button class="pixel-btn room-btn" data-room="resume-office" title="Dedicated Resume & CV Pavilion (0)">0. RESUME HALL</button>
+            <button class="pixel-btn room-btn" data-room="iyal-foundry" title="IYAL_model Rust Edge-AI Lab">IYAL LAB</button>
+            <button class="pixel-btn room-btn" data-room="codehut-campus" title="CodeHut Python & Yuva-Intern Campus">CODEHUT</button>
+            <button class="pixel-btn room-btn" data-room="agentic-cloud" title="Agentic & Meiyon Cloud Citadel">AGENTIC</button>
+            <button class="pixel-btn room-btn" data-room="eco-harbor" title="Eco-Launch Harbor & Lighthouse Pier">HARBOR</button>
           </nav>
 
           <div class="hud-menu-section-title">PORTFOLIO &amp; QUICK MODES</div>
@@ -83,6 +87,9 @@
             </button>
             <button class="pixel-btn accent" id="btn-map-modal" title="Open Full Interactive World Map (B)">
               🗺 MAP (B)
+            </button>
+            <button class="pixel-btn accent" id="btn-bus-modal" title="City Express Bus Service (9 World Stops)">
+              🚌 BUS
             </button>
             <button class="pixel-btn accent" id="btn-taxi-call" title="Call a Taxi to Any Outdoor Location (T)">
               🚖 TAXI (T)
@@ -110,6 +117,9 @@
         </button>
         <button class="pixel-btn small side-rail-btn" id="side-btn-cam" title="Switch Isometric 360° / Eye-Level View (V)">
           📷
+        </button>
+        <button class="pixel-btn accent small side-rail-btn" id="side-btn-bus" title="City Express Bus (9 Stops)">
+          🚌
         </button>
         <button class="pixel-btn accent small side-rail-btn" id="side-btn-taxi" title="Call Taxi Cab (T)">
           🚖
@@ -155,6 +165,9 @@
             </button>
             <button class="pixel-btn small" id="btn-guide-modal" title="Portfolio Tour & Room Map Guide">
               📖 GUIDE
+            </button>
+            <button class="pixel-btn small accent" id="btn-ride-bus" title="City Express Bus (All 9 World Stops)">
+              🚌 BUS ROUTE
             </button>
             <button class="pixel-btn small" id="btn-ride-cycle" title="Ride Pixel Bicycle Outdoors (West Dock)">
               🚲 CYCLE
@@ -313,6 +326,7 @@
               <canvas id="world-map-full-canvas" width="600" height="520" class="pixel-canvas"></canvas>
               <div class="map-legend">
                 <span>⬜ ▲ YOU</span>
+                <span style="color:#38bdf8">■ BUS</span>
                 <span style="color:#facc15">■ TAXI</span>
                 <span style="color:#4ade80">■ CYCLE</span>
                 <span style="color:#fb7185">■ BIKE</span>

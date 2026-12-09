@@ -21,6 +21,7 @@ export class HudController {
       onToggleDrone,
       onRecallDrone,
       onCallTaxi,
+      onCallBus,
       onMountCycle,
       onMountMoto,
       onExitRide,
@@ -45,6 +46,7 @@ export class HudController {
     this.onToggleDrone = onToggleDrone;
     this.onRecallDrone = onRecallDrone;
     this.onCallTaxi = onCallTaxi;
+    this.onCallBus = onCallBus;
     this.onMountCycle = onMountCycle;
     this.onMountMoto = onMountMoto;
     this.onExitRide = onExitRide;
@@ -72,7 +74,9 @@ export class HudController {
       passportBtn: document.getElementById('btn-passport-modal'),
       guideBtn: document.getElementById('btn-guide-modal'),
       mapBtn: document.getElementById('btn-map-modal'),
+      busBtn: document.getElementById('btn-bus-modal'),
       taxiBtn: document.getElementById('btn-taxi-call'),
+      drawerBusBtn: document.getElementById('btn-ride-bus'),
       cycleBtn: document.getElementById('btn-ride-cycle'),
       motoBtn: document.getElementById('btn-ride-moto'),
       droneBtn: document.getElementById('btn-drone-mode'),
@@ -113,6 +117,7 @@ export class HudController {
       sideRailToggleBtn: document.getElementById('btn-side-rail-toggle'),
       sideToolsDrawer: document.getElementById('side-tools-drawer'),
       sideToolsCloseBtn: document.getElementById('btn-close-side-tools'),
+      sideBusBtn: document.getElementById('side-btn-bus'),
       sideTaxiBtn: document.getElementById('side-btn-taxi'),
       sideDroneBtn: document.getElementById('side-btn-drone'),
       sidePassportBtn: document.getElementById('side-btn-passport'),
@@ -207,6 +212,13 @@ export class HudController {
       this.toggleTopMenu(false);
       this.onCallTaxi?.();
     });
+    const openBus = () => {
+      this.toggleTopMenu(false);
+      this.toggleSideTools(false);
+      this.onCallBus?.();
+    };
+    this.els.busBtn?.addEventListener('click', openBus);
+    this.els.drawerBusBtn?.addEventListener('click', openBus);
     this.els.cycleBtn?.addEventListener('click', () => {
       this.toggleTopMenu(false);
       this.toggleSideTools(false);
@@ -235,7 +247,10 @@ export class HudController {
     this.els.droneRecallBtn?.addEventListener('click', () => this.onRecallDrone());
     this.els.droneLandBtn?.addEventListener('click', () => this.onToggleDrone(false));
     this.els.rideHornBtn?.addEventListener('click', () => this.onVehicleHorn?.());
-    this.els.rideTaxiDestBtn?.addEventListener('click', () => this.onCallTaxi?.());
+    this.els.rideTaxiDestBtn?.addEventListener('click', () => {
+      if (this.activeRideCarrier === 'bus') this.onCallBus?.();
+      else this.onCallTaxi?.();
+    });
     this.els.rideExitBtn?.addEventListener('click', () => this.onExitRide?.());
     this.els.contactBtn.addEventListener('click', () => {
       this.toggleTopMenu(false);
@@ -280,6 +295,7 @@ export class HudController {
     this.els.soundBtn.addEventListener('click', toggleSound);
 
     // Quick Right-Side Rail Proxy Actions
+    this.els.sideBusBtn?.addEventListener('click', openBus);
     this.els.sideTaxiBtn?.addEventListener('click', () => {
       this.toggleSideTools(false);
       this.onCallTaxi?.();
@@ -529,6 +545,9 @@ export class HudController {
     if (this.els.sideEnvBtn) this.els.sideEnvBtn.textContent = envChar;
     if (this.els.sideCamBtn) this.els.sideCamBtn.textContent = state.environment.cameraMode === 'isometric' ? '📷' : '👁';
     if (this.els.sideSoundBtn) this.els.sideSoundBtn.textContent = state.environment.soundEnabled ? '🔊' : '🔇';
+    if (this.els.avatarBtn) {
+      this.els.avatarBtn.textContent = state.avatar?.gender === 'female' ? '👩 AVATAR' : '👨 AVATAR';
+    }
 
     // Pointer lock status
     const locked = state.world.pointerLocked;
@@ -572,19 +591,30 @@ export class HudController {
     }
   }
 
-  setRideStatus(mountInfo, taxiPhase = 'parked', destTitle = null) {
-    const isArriving = !mountInfo && taxiPhase === 'arriving';
+  setRideStatus(mountInfo, carrierPhase = 'parked', destTitle = null, carrierId = 'taxi') {
+    const isArriving = !mountInfo && carrierPhase === 'arriving';
     const show = Boolean(mountInfo || isArriving);
     this.els.rideBanner?.classList.toggle('hidden', !show);
     if (!show || !this.els.rideStatusText) return;
 
-    const showDestBtn = isArriving || mountInfo?.id === 'taxi';
+    const activeId = mountInfo?.id || carrierId;
+    this.activeRideCarrier = activeId;
+    const showDestBtn = isArriving || activeId === 'taxi' || activeId === 'bus';
     this.els.rideTaxiDestBtn?.classList.toggle('hidden', !showDestBtn);
+    if (this.els.rideTaxiDestBtn) {
+      this.els.rideTaxiDestBtn.textContent = activeId === 'bus' ? '🚌 BUS STOPS' : '🗺 TAXI DEST';
+    }
 
     if (isArriving) {
-      this.els.rideStatusText.textContent = destTitle
-        ? `🚖 TAXI ON THE WAY TO PICK YOU UP (THEN -> ${destTitle})...`
-        : '🚖 YELLOW CAB EN ROUTE TO YOUR LOCATION...';
+      if (activeId === 'bus') {
+        this.els.rideStatusText.textContent = destTitle
+          ? `🚌 MOHIL EXPRESS BUS EN ROUTE TO BOARD YOU (-> ${destTitle})...`
+          : '🚌 CITY EXPRESS BUS APPROACHING YOUR STOP...';
+      } else {
+        this.els.rideStatusText.textContent = destTitle
+          ? `🚖 TAXI ON THE WAY TO PICK YOU UP (THEN -> ${destTitle})...`
+          : '🚖 YELLOW CAB EN ROUTE TO YOUR LOCATION...';
+      }
       return;
     }
 
@@ -593,7 +623,12 @@ export class HudController {
       this.els.rideStatusText.textContent = `🚲 PIXEL BICYCLE · ${spdKmh} km/h · WASD PEDAL · H BELL · F EXIT`;
     } else if (mountInfo.id === 'motorbike') {
       this.els.rideStatusText.textContent = `🏍 TURBO MOTORBIKE · ${spdKmh} km/h · WASD DRIVE · H HORN · F EXIT`;
-    } else if (taxiPhase === 'autopilot') {
+    } else if (mountInfo.id === 'bus') {
+      this.els.rideStatusText.textContent =
+        carrierPhase === 'autopilot'
+          ? `🚌 MOHIL EXPRESS -> ${destTitle || 'NEXT STOP'} (${spdKmh} km/h) · F EXIT`
+          : `🚌 DRIVING CITY EXPRESS BUS · ${spdKmh} km/h · H HORN · F EXIT`;
+    } else if (carrierPhase === 'autopilot') {
       this.els.rideStatusText.textContent = `🚖 CHAUFFEUR TAXI -> ${destTitle || 'DESTINATION'} (${spdKmh} km/h) · F EXIT`;
     } else {
       this.els.rideStatusText.textContent = `🚖 DRIVING YELLOW TAXI · ${spdKmh} km/h · WASD STEER · H HONK · F EXIT`;

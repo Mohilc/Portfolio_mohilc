@@ -119,8 +119,17 @@ export class PhysicsSystem {
     if (x >= -6.0 && x <= 6.0 && z >= 10.0 && z <= 12.2) {
       return 0.06;
     }
-    // City sidewalks
-    if ((z >= 17.9 && z <= 20.1) || (z >= 27.9 && z <= 30.1)) {
+    // Southern Eco Harbor Wooden Pier Boardwalk
+    if (Math.abs(x) <= 5.5 && z >= 63.0 && z <= 84.5) {
+      return 0.18;
+    }
+    // City sidewalks (VisionSafe Ave & South Boulevard)
+    if (
+      (z >= 17.9 && z <= 20.1) ||
+      (z >= 27.9 && z <= 30.1) ||
+      (z >= 56.2 && z <= 57.6) ||
+      (z >= 62.4 && z <= 64.2)
+    ) {
       return 0.09;
     }
     return 0;

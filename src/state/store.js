@@ -1,12 +1,14 @@
 const STORAGE_KEY = 'mohilc_pixel_portfolio_state_v2';
 
 export const DEFAULT_AVATAR = {
+  gender: 'male', // 'male' | 'female'
+  outfitStyle: 'casual', // 'casual' | 'skirt' | 'tunic' | 'hoodie'
   skinTone: '#f1c27d',
-  hairStyle: 'spiky', // 'spiky' | 'bob' | 'cap' | 'mohawk'
+  hairStyle: 'spiky', // 'spiky' | 'sidepart' | 'bob' | 'long' | 'ponytail' | 'pigtails' | 'cap' | 'mohawk'
   hairColor: '#1f2430',
   outfitColor: '#3b82f6',
   pantsColor: '#283149',
-  accessory: 'visor', // 'none' | 'visor' | 'headphones' | 'jetpack'
+  accessory: 'visor', // 'none' | 'visor' | 'headphones' | 'jetpack' | 'glasses' | 'ribbon'
   customPhotoUrl: '',
 };
 
