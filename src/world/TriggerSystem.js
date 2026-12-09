@@ -58,6 +58,111 @@ export function resolvePlayerCollisions(nextX, nextZ, radius = 0.42, colliders =
   return { x, z };
 }
 
+const COLLIDER_TO_TRIGGER = {
+  'col-bookshelf': { triggerId: 'bookshelf', maxY: 4.5 },
+  'col-desk': { triggerId: 'workstation', maxY: 4.2 },
+  'col-workbench': { triggerId: 'workbench', maxY: 4.2 },
+  'col-server': { triggerId: 'ai-terminal', maxY: 4.4 },
+  'col-drone-pad': { triggerId: 'drone-controller', minY: 0.05, maxY: 3.6 },
+  'col-sofa': { triggerId: 'sofa', maxY: 3.6 },
+  'col-coffee-table': { triggerId: 'sofa', maxY: 3.2 },
+  'col-hearth': { triggerId: 'sofa', maxY: 4.2 },
+  'col-tv-stand': { triggerId: 'retro-tv', maxY: 4.0 },
+  'col-mirror': { triggerId: 'vanity-mirror', maxY: 4.0 },
+  'col-arcade': { triggerId: 'arcade-cabinet', maxY: 4.2 },
+  'col-trophies': { triggerId: 'trophy-shelf', maxY: 4.2 },
+  'col-sundial': { triggerId: 'sundial', minY: 0.05, maxY: 3.6 },
+  'col-mailbox': { triggerId: 'mailbox', minY: 0.05, maxY: 3.6 },
+  'col-calling-station': { triggerId: 'calling-station', maxY: 5.0 },
+  'col-github-spot': { triggerId: 'github-spot', maxY: 5.5 },
+  'col-linkedin-spot': { triggerId: 'linkedin-spot', maxY: 5.5 },
+  'col-world-kiosk': { triggerId: 'world-kiosk', maxY: 4.5 },
+  'col-house-price-villa': { triggerId: 'house-price-villa', maxY: 13.0, pad: 1.0 },
+  'col-agrivision-shed': { triggerId: 'agrivision-farm', maxY: 11.0, pad: 1.0 },
+  'col-byte-cafe': { triggerId: 'cafe-counter', maxY: 11.5, pad: 1.0 },
+  'col-drone-tower': { triggerId: 'rover-arena', maxY: 14.5, pad: 1.0 },
+  'col-city-fountain': { triggerId: 'city-fountain', maxY: 8.5, pad: 1.0 },
+  'col-nasa-dome': { triggerId: 'nasa-observatory', maxY: 16.5, pad: 1.6 },
+  'col-hackathon-hall': { triggerId: 'hackathon-hall', maxY: 15.0, pad: 1.0 },
+  'col-github-tower': { triggerId: 'innovation-tower', maxY: 19.0, pad: 1.2 },
+  'col-east-office': { triggerId: 'resume-center', maxY: 13.0, pad: 1.2 },
+  'col-munnar-gazebo': { triggerId: 'munnar-overlook', maxY: 8.5, pad: 1.0 },
+  'col-visionsafe-gantry-n': { triggerId: 'visionsafe-gantry', maxY: 8.0, pad: 0.8 },
+  'col-visionsafe-gantry-s': { triggerId: 'visionsafe-gantry', maxY: 8.0, pad: 0.8 },
+};
+
+const EXTRA_PICK_VOLUMES = [
+  { triggerId: 'agrivision-farm', x: -34.0, z: -8.5, w: 13.5, d: 10.0, minY: 0.15, maxY: 10.0 },
+  { triggerId: 'nasa-observatory', x: -23.0, z: 44.5, w: 5.8, d: 6.0, minY: 0.15, maxY: 10.5 },
+  { triggerId: 'rover-arena', x: 49.0, z: 8.5, w: 12.5, d: 11.0, minY: 0.15, maxY: 8.0 },
+  { triggerId: 'visionsafe-gantry', x: -16.0, z: 24.25, w: 4.8, d: 13.5, minY: 0.25, maxY: 7.5 },
+  { triggerId: 'parked-cycle', x: -14.2, z: 15.8, w: 2.6, d: 2.6, minY: 0.05, maxY: 3.2 },
+  { triggerId: 'parked-moto', x: 20.6, z: 15.8, w: 3.0, d: 3.0, minY: 0.05, maxY: 3.2 },
+  { triggerId: 'taxi-stand', x: 6.5, z: 19.3, w: 4.0, d: 3.4, minY: 0.05, maxY: 4.2 },
+];
+
+const BASE_PICK_VOLUMES = (() => {
+  const vols = [];
+  for (const box of FURNITURE_COLLIDERS) {
+    const spec = COLLIDER_TO_TRIGGER[box.id];
+    if (!spec) continue;
+    const pad = spec.pad ?? 0.45;
+    vols.push({
+      triggerId: spec.triggerId,
+      x: box.x,
+      z: box.z,
+      w: box.w + pad * 2,
+      d: box.d + pad * 2,
+      minY: spec.minY ?? 0.18,
+      maxY: spec.maxY ?? 6.0,
+    });
+  }
+  for (const extra of EXTRA_PICK_VOLUMES) {
+    vols.push(extra);
+  }
+  return vols;
+})();
+
+/**
+ * Resolves the interactive trigger corresponding to a 3D hit point on a building,
+ * station, prop, or vehicle.
+ */
+export function findTriggerAtWorldPoint(point, triggers = INTERACTIVE_TRIGGERS, vehicles = null) {
+  if (!point) return null;
+  const volumes = [...BASE_PICK_VOLUMES];
+  if (vehicles?.cycle) {
+    volumes.push({ triggerId: 'parked-cycle', x: vehicles.cycle.x, z: vehicles.cycle.z, w: 2.6, d: 2.6, minY: 0, maxY: 3.2 });
+  }
+  if (vehicles?.motorbike) {
+    volumes.push({ triggerId: 'parked-moto', x: vehicles.motorbike.x, z: vehicles.motorbike.z, w: 3.0, d: 3.0, minY: 0, maxY: 3.2 });
+  }
+  if (vehicles?.taxi) {
+    volumes.push({ triggerId: 'taxi-stand', x: vehicles.taxi.x, z: vehicles.taxi.z, w: 4.2, d: 4.2, minY: 0, maxY: 3.6 });
+  }
+
+  let bestId = null;
+  let bestScore = Infinity;
+  for (const v of volumes) {
+    const hw = v.w / 2;
+    const hd = v.d / 2;
+    if (
+      point.x >= v.x - hw &&
+      point.x <= v.x + hw &&
+      point.z >= v.z - hd &&
+      point.z <= v.z + hd &&
+      point.y >= v.minY &&
+      point.y <= v.maxY
+    ) {
+      const distSq = (point.x - v.x) ** 2 + (point.z - v.z) ** 2;
+      if (distSq < bestScore) {
+        bestScore = distSq;
+        bestId = v.triggerId;
+      }
+    }
+  }
+  return bestId ? triggers.find((t) => t.id === bestId) || null : null;
+}
+
 /**
  * Finds the nearest interactive trigger within activation radius.
  */
@@ -89,6 +194,11 @@ export class TriggerSystem {
     this.sharedGeo = new THREE.OctahedronGeometry(0.24, 0);
     this.defaultMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     this.activeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    this._raycaster = new THREE.Raycaster();
+    this._groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this._planeHit = new THREE.Vector3();
+    this._beaconVec = new THREE.Vector3();
+    this._rayDelta = new THREE.Vector3();
 
     this.markerPool = new ObjectPool(
       () => {
@@ -107,19 +217,24 @@ export class TriggerSystem {
 
     this.activeMarkers = [];
     this.labelSprites = [];
+    this.pickableMarkers = [];
     for (const trigger of INTERACTIVE_TRIGGERS) {
       const marker = this.markerPool.acquire();
       if (marker) {
         marker.trigger = trigger;
+        marker.mesh.userData.trigger = trigger;
         marker.mesh.position.set(...trigger.markerPos);
         marker.mesh.visible = true;
         this.activeMarkers.push(marker);
+        this.pickableMarkers.push(marker.mesh);
 
         if (typeof document !== 'undefined' && this.scene) {
           const sprite = this.createTriggerLabel(trigger.title);
+          sprite.userData.trigger = trigger;
           sprite.position.set(trigger.markerPos[0], trigger.markerPos[1] + 0.72, trigger.markerPos[2]);
           this.markerGroup.add(sprite);
           this.labelSprites.push({ sprite, trigger, baseY: trigger.markerPos[1] + 0.72 });
+          this.pickableMarkers.push(sprite);
         }
       }
     }
@@ -145,7 +260,7 @@ export class TriggerSystem {
     if (active) {
       ctx.fillStyle = '#4ade80';
       ctx.font = 'bold 22px "JetBrains Mono", system-ui, sans-serif';
-      ctx.fillText('PRESS [E] OR CLICK OPEN', 280, 86);
+      ctx.fillText('TAP TO OPEN · [E]', 280, 86);
     }
 
     const tex = new THREE.CanvasTexture(cvs);
@@ -193,6 +308,107 @@ export class TriggerSystem {
     }
 
     return { room, nearby };
+  }
+
+  /**
+   * Raycasts from normalized device coordinates [-1..1] to detect either:
+   * - a direct tap/click on an interactive 3D object, building, vehicle, or floating marker/label
+   * - or a walkable ground coordinate on the floor/yard/road plane.
+   */
+  pickFromScreen(ndcX, ndcY, camera, { worldRoots = [], vehicles = null } = {}) {
+    if (!camera) return { trigger: null, groundPoint: null };
+    camera.updateMatrixWorld(true);
+    this.markerGroup.updateMatrixWorld(true);
+    for (const root of worldRoots) {
+      root?.updateMatrixWorld?.(true);
+    }
+    this._raycaster.setFromCamera({ x: ndcX, y: ndcY }, camera);
+
+    // 1. Floating 3D beacon crystal or label sprite tap
+    if (this.pickableMarkers.length > 0) {
+      const spriteHits = this._raycaster.intersectObjects(this.pickableMarkers, false);
+      for (const hit of spriteHits) {
+        const mat = hit.object?.material;
+        const opacity = mat && typeof mat.opacity === 'number' ? mat.opacity : 1;
+        if (hit.object?.userData?.trigger && opacity > 0.14) {
+          return { trigger: hit.object.userData.trigger, groundPoint: null };
+        }
+      }
+    }
+
+    // 2. Actual 3D meshes (buildings, furniture, kiosks, vehicles, vs ground/floors)
+    let groundPoint = null;
+    let groundDist = Infinity;
+    if (worldRoots.length > 0) {
+      const hits = this._raycaster.intersectObjects(worldRoots, true);
+      for (const hit of hits) {
+        let cur = hit.object;
+        let taggedTriggerId = null;
+        let isGround = false;
+        while (cur) {
+          if (cur.userData?.triggerId && !taggedTriggerId) {
+            taggedTriggerId = cur.userData.triggerId;
+          }
+          if (cur.userData?.isGround) {
+            isGround = true;
+          }
+          cur = cur.parent;
+        }
+        // Ignore cut-down exterior cutaway walls so taps land on interior rooms or furniture
+        if (hit.object?.userData?.isExteriorWall && hit.object.scale.y < 0.35) {
+          continue;
+        }
+        if (taggedTriggerId) {
+          const matched = INTERACTIVE_TRIGGERS.find((t) => t.id === taggedTriggerId) || null;
+          if (matched) return { trigger: matched, groundPoint: null };
+        }
+        if (isGround && hit.point.y <= 0.25) {
+          groundPoint = hit.point.clone();
+          groundDist = hit.distance;
+          break;
+        }
+        const matched = findTriggerAtWorldPoint(hit.point, INTERACTIVE_TRIGGERS, vehicles);
+        if (matched) {
+          return { trigger: matched, groundPoint: null };
+        }
+        if (isGround) {
+          groundPoint = hit.point.clone();
+          groundDist = hit.distance;
+          break;
+        }
+      }
+    }
+
+    // 3. Forgiving near-beacon ray tolerance for thin outdoor fixtures (mailbox, sundial, etc.)
+    let bestMarker = null;
+    let bestRayDist = Infinity;
+    for (const trigger of INTERACTIVE_TRIGGERS) {
+      const [mx, my, mz] = trigger.markerPos;
+      this._beaconVec.set(mx, my + 0.15, mz);
+      const alongRay = this._rayDelta
+        .subVectors(this._beaconVec, this._raycaster.ray.origin)
+        .dot(this._raycaster.ray.direction);
+      if (alongRay < 0 || alongRay > groundDist + 1.5) continue;
+      const d = this._raycaster.ray.distanceToPoint(this._beaconVec);
+      if (d <= 0.95 && d < bestRayDist) {
+        bestRayDist = d;
+        bestMarker = trigger;
+      }
+    }
+    if (bestMarker) {
+      return { trigger: bestMarker, groundPoint: null };
+    }
+
+    // 4. Ground plane fallback for angled or edge-of-map walk taps
+    if (!groundPoint && this._raycaster.ray.intersectPlane(this._groundPlane, this._planeHit)) {
+      groundPoint = this._planeHit.clone();
+    }
+    if (groundPoint) {
+      groundPoint.x = Math.max(WORLD_BOUNDS.minX + 0.8, Math.min(WORLD_BOUNDS.maxX - 0.8, groundPoint.x));
+      groundPoint.z = Math.max(WORLD_BOUNDS.minZ + 0.8, Math.min(WORLD_BOUNDS.maxZ - 0.8, groundPoint.z));
+    }
+
+    return { trigger: null, groundPoint };
   }
 
   getStats() {

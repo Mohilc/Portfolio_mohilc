@@ -105,6 +105,12 @@
         <button class="pixel-btn accent small side-rail-btn" id="btn-side-rail-toggle" title="Open Full Side Tools Panel" aria-expanded="false" aria-controls="side-tools-drawer">
           ⚙
         </button>
+        <button class="pixel-btn small side-rail-btn" id="side-btn-rotate" title="Rotate View 90° Around Character (Q/R)">
+          ↻
+        </button>
+        <button class="pixel-btn small side-rail-btn" id="side-btn-cam" title="Switch Isometric 360° / Eye-Level View (V)">
+          📷
+        </button>
         <button class="pixel-btn accent small side-rail-btn" id="side-btn-taxi" title="Call Taxi Cab (T)">
           🚖
         </button>
@@ -122,9 +128,6 @@
         </button>
         <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-env" title="Day / Sunset / Night (L)">
           ☀
-        </button>
-        <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-cam" title="Toggle Isometric / First-Person (V)">
-          📷
         </button>
         <button class="pixel-btn small side-rail-btn side-desktop-tool" id="side-btn-zoom-in" title="Zoom In">
           +
@@ -168,8 +171,11 @@
             <button class="pixel-btn small" id="btn-env-toggle" title="Toggle Day / Sunset / Night (L)">
               <span id="env-icon">☀</span> <span id="env-label">DAY</span>
             </button>
-            <button class="pixel-btn small" id="btn-camera-toggle" title="Toggle Isometric / First-Person (V)">
+            <button class="pixel-btn small" id="btn-camera-toggle" title="Toggle Isometric 360° / Eye-Level View (V)">
               <span id="cam-label">ISO</span>
+            </button>
+            <button class="pixel-btn small" id="btn-cam-rotate" title="Rotate View 90° Around Character">
+              ↻ ROTATE
             </button>
             <button class="pixel-btn small" id="btn-pixel-toggle" title="Cycle Retro Pixel Resolution (P)">
               <span id="pixel-label">1X PX</span>
@@ -194,8 +200,8 @@
             <button class="pixel-btn small" id="btn-help-toggle" title="Toggle Quick Controls Help">
               ❓ HELP
             </button>
-            <button class="pixel-btn small" id="btn-touch-toggle" title="Toggle On-Screen Thumbstick Pad">
-              🕹 PAD
+            <button class="pixel-btn small" id="btn-touch-toggle" title="Toggle Compact Mobile Action Bar">
+              📱 ACTIONS
             </button>
           </div>
         </div>
@@ -241,9 +247,9 @@
         <button class="pixel-btn small" id="btn-lock-pointer">LOCK MOUSE</button>
       </div>
 
-      <!-- Proximity Interaction Prompt -->
-      <div id="proximity-prompt" class="pixel-panel hidden" role="status" aria-live="polite">
-        <div class="prompt-key">E</div>
+      <!-- Proximity Interaction Prompt (Tappable card on mobile without redundant OPEN button) -->
+      <div id="proximity-prompt" class="pixel-panel hidden" role="button" tabindex="0" aria-live="polite">
+        <div class="prompt-key" id="prompt-key">E</div>
         <div class="prompt-meta">
           <div class="prompt-title" id="prompt-title">BOOKSHELF</div>
           <div class="prompt-desc" id="prompt-desc">Inspect GitHub Repositories</div>

@@ -830,6 +830,7 @@ export class CityBuilder {
       const groundMesh = new THREE.Mesh(mergedGround, this.sharedMat);
       groundMesh.receiveShadow = true;
       groundMesh.castShadow = false;
+      groundMesh.userData.isGround = true;
       this.root.add(groundMesh);
       this.groundGeos.forEach((g) => g.dispose());
       this.groundGeos = [];

@@ -74,6 +74,27 @@ droneController.attachMeshes(
 );
 const vehicleSystem = new VehicleSystem(scene);
 
+// Animated 3D waypoint ring shown where user taps/holds on screen to walk
+const tapMarkerGroup = new THREE.Group();
+tapMarkerGroup.visible = false;
+const tapOuterGeo = new THREE.RingGeometry(0.32, 0.48, 4);
+tapOuterGeo.rotateX(-Math.PI / 2);
+tapOuterGeo.rotateY(Math.PI / 4);
+const tapOuterMesh = new THREE.Mesh(
+  tapOuterGeo,
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+);
+const tapInnerMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(0.18, 0.08, 0.18),
+  new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+);
+tapInnerMesh.position.y = 0.08;
+tapMarkerGroup.add(tapOuterMesh, tapInnerMesh);
+scene.add(tapMarkerGroup);
+
+let tapWalkTarget = null;
+let holdWalkTarget = null;
+
 // UI Controllers
 async function syncGithub(username, featuredRepo, forceRefresh = false) {
   store.setGithubState({
@@ -320,27 +341,23 @@ const worldMap = new WorldMap({
   onTeleportPoint: teleportToPoint,
   onSetWaypoint: (wp) => tourGuide.setCustomWaypoint(wp),
   onCallTaxi: (dest) => dispatchTaxiTo(dest),
-  onOpenTrigger: (trigger) => {
-    cameraRig.unlock();
-    tourGuide.markTriggerVisited(trigger.id);
-    if (store.markStationVisited(trigger.id)) {
-      const n = (store.getState().world.visitedStations || []).length;
-      hud.showToast(`⭐ Stamped "${trigger.title}" in Passport! (${n} visited)`);
-    }
-    drawer.open(trigger);
-  },
+  onOpenTrigger: (trigger) => activateTrigger(trigger),
 });
 
-function openActiveTrigger() {
-  if (!currentNearbyTrigger) return;
+function activateTrigger(trigger) {
+  if (!trigger) return;
   cameraRig.unlock();
-  tourGuide.markTriggerVisited(currentNearbyTrigger.id);
-  if (store.markStationVisited(currentNearbyTrigger.id)) {
+  tourGuide.markTriggerVisited(trigger.id);
+  if (store.markStationVisited(trigger.id)) {
     const n = (store.getState().world.visitedStations || []).length;
     avatarBuilder.triggerCelebration(1.1);
-    hud.showToast(`⭐ Stamped "${currentNearbyTrigger.title}" in Passport! (${n} visited)`);
+    hud.showToast(`⭐ Stamped "${trigger.title}" in Passport! (${n} visited)`);
   }
-  drawer.open(currentNearbyTrigger);
+  drawer.open(trigger);
+}
+
+function openActiveTrigger() {
+  activateTrigger(currentNearbyTrigger);
 }
 
 function teleportToRoom(roomId) {
@@ -414,23 +431,111 @@ const hud = new HudController(store, {
   onZoom: (delta) => {
     cameraRig.setZoom(cameraRig.zoom + delta);
   },
+  onRotateView: () => {
+    soundService.playCollect();
+    cameraRig.rotateYawBy(Math.PI / 2);
+  },
   avatarModal,
   githubModal,
 });
 
-// Pointer Lock wiring (desktop fine pointer only so mobile touch taps remain smooth)
-canvas.addEventListener('click', (e) => {
-  const finePointer = window.matchMedia ? window.matchMedia('(pointer: fine)').matches : true;
-  if (
-    finePointer &&
-    e.button === 0 &&
-    !e.shiftKey &&
-    !drawer.isOpen() &&
-    !store.getState().world.activeModal &&
-    !cameraRig.controls.isLocked
-  ) {
-    cameraRig.lock();
+function getCanvasWorldPick(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return { trigger: null, groundPoint: null };
+  const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+  const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
+  const worldRoots = [
+    vehicleSystem.vehicles.cycle.group,
+    vehicleSystem.vehicles.motorbike.group,
+    vehicleSystem.vehicles.taxi.group,
+    houseBuilder.root,
+    cityBuilder.root,
+  ].filter(Boolean);
+  return triggerSystem.pickFromScreen(ndcX, ndcY, cameraRig.camera, {
+    worldRoots,
+    vehicles: vehicleSystem.vehicles,
+  });
+}
+
+function resolveScreenGroundTarget(clientX, clientY, allowTriggerPick = false) {
+  const pick = getCanvasWorldPick(clientX, clientY);
+  if (allowTriggerPick && pick.trigger) {
+    return { trigger: pick.trigger, point: null };
   }
+  if (pick.groundPoint) {
+    return { trigger: null, point: { x: pick.groundPoint.x, z: pick.groundPoint.z } };
+  }
+  // In first-person eye view if tapping near sky/horizon, step smoothly along view direction
+  const { forward } = cameraRig.getHorizontalBasis();
+  const base = physicsSystem.player;
+  return {
+    trigger: null,
+    point: {
+      x: Math.max(-64, Math.min(64, base.x + forward.x * 4.5)),
+      z: Math.max(-52, Math.min(64, base.z + forward.z * 4.5)),
+    },
+  };
+}
+
+function setWalkDestination(point) {
+  if (!point) return;
+  if (vehicleSystem.activeVehicle === 'taxi' && vehicleSystem.vehicles.taxi.phase === 'autopilot') {
+    vehicleSystem.vehicles.taxi.phase = 'driving';
+    vehicleSystem.vehicles.taxi.target = null;
+  }
+  tapWalkTarget = {
+    x: point.x,
+    z: point.z,
+    prevDist: Infinity,
+    stallTime: 0,
+  };
+}
+
+// Screen-native touch & mobile gestures + desktop fine-pointer lock
+touchControls.bindViewport(canvas, {
+  isUiBlocking: () => drawer.isOpen() || Boolean(store.getState().world.activeModal),
+  onOrbitDelta: (dx, dy) => {
+    cameraRig.rotateByPixels(dx, dy, 0.0072);
+  },
+  onPinchZoom: (ratio) => {
+    cameraRig.setZoom(cameraRig.zoom * ratio);
+  },
+  onHoldWalkStart: (cx, cy) => {
+    tapWalkTarget = null;
+    const res = resolveScreenGroundTarget(cx, cy, false);
+    if (res.point) holdWalkTarget = res.point;
+  },
+  onHoldWalkMove: (cx, cy) => {
+    const res = resolveScreenGroundTarget(cx, cy, false);
+    if (res.point) holdWalkTarget = res.point;
+  },
+  onHoldWalkEnd: () => {
+    holdWalkTarget = null;
+  },
+  onTapScreen: (cx, cy) => {
+    const res = resolveScreenGroundTarget(cx, cy, true);
+    if (res.trigger) {
+      tapWalkTarget = null;
+      holdWalkTarget = null;
+      activateTrigger(res.trigger);
+      return;
+    }
+    if (res.point) {
+      setWalkDestination(res.point);
+      particlePool.emitFootstep(res.point.x, res.point.z);
+    }
+  },
+  onDesktopClick: (e) => {
+    if (
+      e.button === 0 &&
+      !e.shiftKey &&
+      !drawer.isOpen() &&
+      !store.getState().world.activeModal &&
+      !cameraRig.controls.isLocked
+    ) {
+      cameraRig.lock();
+    }
+  },
 });
 
 cameraRig.onLockChange(
@@ -571,6 +676,9 @@ window.addEventListener('resize', () => {
 // Kick off live GitHub fetch
 syncGithub(store.getState().github.username, store.getState().github.featuredRepo);
 hud.sync(store.getState(), null);
+if (touchControls.isTouchViewport()) {
+  hud.showToast('👆 Tap ground to walk · Swipe 360° to see all sides · Tap objects to open', 'info', 4600);
+}
 
 // Main Animation Loop
 const clock = new THREE.Clock();
@@ -602,8 +710,10 @@ function animate() {
     const touch = touchControls.getInput();
     const keyForward = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
     const keyStrafe = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-    const forwardInput = keyForward - touch.y;
-    const strafeInput = keyStrafe + touch.x;
+
+    if (keyForward !== 0 || keyStrafe !== 0) {
+      tapWalkTarget = null;
+    }
 
     climbInput =
       (keys.has('Space') ? 1 : 0) -
@@ -617,15 +727,47 @@ function animate() {
       cameraRig.setAngles(euler.y + orbitSpin * dt * 1.9, euler.x);
     }
 
-    if (Math.hypot(forwardInput, strafeInput) > 0.05) {
+    if (Math.hypot(keyForward, keyStrafe) > 0.05) {
       const { forward, right } = cameraRig.getHorizontalBasis();
-      const vx = forward.x * forwardInput + right.x * strafeInput;
-      const vz = forward.z * forwardInput + right.z * strafeInput;
+      const vx = forward.x * keyForward + right.x * keyStrafe;
+      const vz = forward.z * keyForward + right.z * keyStrafe;
       const len = Math.hypot(vx, vz) || 1;
-      const mag = Math.min(1, Math.hypot(forwardInput, strafeInput));
+      const mag = Math.min(1, Math.hypot(keyForward, keyStrafe));
       wishX = (vx / len) * mag;
       wishZ = (vz / len) * mag;
+    } else if (holdWalkTarget || tapWalkTarget) {
+      const goal = holdWalkTarget || tapWalkTarget;
+      const activeMount = ridingMount ? vehicleSystem.vehicles[vehicleSystem.activeVehicle] : null;
+      const curX = droneActive ? droneController.state.x : activeMount ? activeMount.x : physicsSystem.player.x;
+      const curZ = droneActive ? droneController.state.z : activeMount ? activeMount.z : physicsSystem.player.z;
+      const dx = goal.x - curX;
+      const dz = goal.z - curZ;
+      const dist = Math.hypot(dx, dz);
+      const stopRadius = ridingMount ? 1.05 : 0.36;
+
+      if (dist <= stopRadius) {
+        if (tapWalkTarget && !holdWalkTarget) tapWalkTarget = null;
+      } else {
+        if (tapWalkTarget && !holdWalkTarget) {
+          if (dist >= tapWalkTarget.prevDist - 0.015) {
+            tapWalkTarget.stallTime += dt;
+            if (tapWalkTarget.stallTime > 0.55) {
+              tapWalkTarget = null;
+            }
+          } else {
+            tapWalkTarget.prevDist = dist;
+            tapWalkTarget.stallTime = 0;
+          }
+        }
+        if (holdWalkTarget || tapWalkTarget) {
+          wishX = dx / dist;
+          wishZ = dz / dist;
+        }
+      }
     }
+  } else {
+    tapWalkTarget = null;
+    holdWalkTarget = null;
   }
 
   const physState = physicsSystem.step(
@@ -798,8 +940,22 @@ function animate() {
     }
   }
 
+  // Update animated 3D destination ring when walking/steering via screen tap or hold
+  const activeGoal = !uiBlocking ? holdWalkTarget || tapWalkTarget : null;
+  if (activeGoal) {
+    tapMarkerGroup.visible = true;
+    const gy = physicsSystem.getGroundElevation(activeGoal.x, activeGoal.z);
+    tapMarkerGroup.position.set(activeGoal.x, gy + 0.08, activeGoal.z);
+    const pulse = 1 + Math.sin(elapsed * 7.5) * 0.14;
+    tapOuterMesh.scale.setScalar(pulse);
+    tapOuterMesh.rotation.z = elapsed * 2.2;
+    tapInnerMesh.rotation.y = elapsed * 4.0;
+  } else {
+    tapMarkerGroup.visible = false;
+  }
+
   // Dynamic Cutaway, House Animations, City Traffic, Living Creatures, Tour Waypoint, Map & Follow Shadow
-  houseBuilder.updateCutaway(store.getState().environment.cameraMode, cameraRig.getYaw());
+  houseBuilder.updateCutaway(store.getState().environment.cameraMode, cameraRig.getYaw(), focusPos);
   houseBuilder.updateAnimations(elapsed, avatarBuilder.root.position, dt);
   cityBuilder.update(dt, elapsed);
   worldEntities.update(elapsed);

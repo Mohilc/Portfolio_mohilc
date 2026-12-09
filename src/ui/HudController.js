@@ -27,6 +27,7 @@ export class HudController {
       onVehicleHorn,
       onToggleTouch,
       onZoom,
+      onRotateView,
       avatarModal,
       githubModal,
     }
@@ -50,6 +51,7 @@ export class HudController {
     this.onVehicleHorn = onVehicleHorn;
     this.onToggleTouch = onToggleTouch;
     this.onZoom = onZoom;
+    this.onRotateView = onRotateView;
     this.avatarModal = avatarModal;
     this.githubModal = githubModal;
     this.toastTimer = null;
@@ -95,6 +97,7 @@ export class HudController {
       envIcon: document.getElementById('env-icon'),
       envLabel: document.getElementById('env-label'),
       camBtn: document.getElementById('btn-camera-toggle'),
+      camRotateBtn: document.getElementById('btn-cam-rotate'),
       camLabel: document.getElementById('cam-label'),
       pixelBtn: document.getElementById('btn-pixel-toggle'),
       pixelLabel: document.getElementById('pixel-label'),
@@ -117,6 +120,7 @@ export class HudController {
       sideMotoBtn: document.getElementById('side-btn-moto'),
       sideEnvBtn: document.getElementById('side-btn-env'),
       sideCamBtn: document.getElementById('side-btn-cam'),
+      sideRotateBtn: document.getElementById('side-btn-rotate'),
       sideZoomInBtn: document.getElementById('side-btn-zoom-in'),
       sideZoomOutBtn: document.getElementById('side-btn-zoom-out'),
       sideSoundBtn: document.getElementById('side-btn-sound'),
@@ -125,6 +129,7 @@ export class HudController {
       lockText: document.getElementById('pointer-status-text'),
       lockBtn: document.getElementById('btn-lock-pointer'),
       prompt: document.getElementById('proximity-prompt'),
+      promptKey: document.getElementById('prompt-key'),
       promptTitle: document.getElementById('prompt-title'),
       promptDesc: document.getElementById('prompt-desc'),
       openTriggerBtn: document.getElementById('btn-open-trigger'),
@@ -248,6 +253,9 @@ export class HudController {
       soundService.playCollect();
       this.store.toggleCameraMode();
     });
+    this.els.camRotateBtn?.addEventListener('click', () => {
+      this.onRotateView?.();
+    });
 
     this.els.pixelBtn.addEventListener('click', () => {
       soundService.playCollect();
@@ -294,12 +302,21 @@ export class HudController {
       soundService.playCollect();
       this.store.toggleCameraMode();
     });
+    this.els.sideRotateBtn?.addEventListener('click', () => {
+      this.onRotateView?.();
+    });
     this.els.sideZoomInBtn?.addEventListener('click', () => this.onZoom(0.18));
     this.els.sideZoomOutBtn?.addEventListener('click', () => this.onZoom(-0.18));
     this.els.sideSoundBtn?.addEventListener('click', toggleSound);
 
     this.els.lockBtn.addEventListener('click', () => this.onToggleLock());
-    this.els.openTriggerBtn.addEventListener('click', () => this.onOpenTrigger());
+    this.els.prompt?.addEventListener('click', () => this.onOpenTrigger());
+    this.els.prompt?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.onOpenTrigger();
+      }
+    });
 
     this.setupHudLayoutObserver();
   }
@@ -523,6 +540,12 @@ export class HudController {
 
     // Proximity prompt
     if (nearbyTrigger && !state.world.activePanelId && !state.world.activeModal) {
+      const isTouchUi =
+        typeof window !== 'undefined' &&
+        (window.innerWidth <= 960 || window.matchMedia?.('(pointer: coarse)')?.matches);
+      if (this.els.promptKey) {
+        this.els.promptKey.textContent = isTouchUi ? '👆' : 'E';
+      }
       this.els.promptTitle.textContent = nearbyTrigger.title;
       this.els.promptDesc.textContent = nearbyTrigger.prompt;
       this.els.prompt.classList.remove('hidden');

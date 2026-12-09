@@ -185,6 +185,7 @@ export class VehicleSystem {
     const seat = makePart(0.24, 0.1, 0.3, 0x78350f, 0, 0.72, -0.25);
     const bell = makePart(0.1, 0.08, 0.1, 0xfacc15, 0.2, 0.99, 0.42);
     g.add(wheelF, wheelB, rimF, rimB, frame1, fork, handlebar, seat, bell);
+    g.userData.triggerId = 'parked-cycle';
     g.position.set(this.vehicles.cycle.x, 0, this.vehicles.cycle.z);
     g.rotation.y = this.vehicles.cycle.yaw;
     this.scene.add(g);
@@ -203,6 +204,7 @@ export class VehicleSystem {
     const headlight = makePart(0.22, 0.18, 0.12, 0xfef08a, 0, 0.76, 0.72, 0xfde047);
     const tail = makePart(0.24, 0.12, 0.08, 0xf43f5e, 0, 0.72, -0.74, 0xf43f5e);
     g.add(wheelF, wheelB, body, engine, seat, handle, headlight, tail);
+    g.userData.triggerId = 'parked-moto';
     g.position.set(this.vehicles.motorbike.x, 0, this.vehicles.motorbike.z);
     g.rotation.y = this.vehicles.motorbike.yaw;
     this.scene.add(g);
@@ -228,6 +230,7 @@ export class VehicleSystem {
     const wBR = makePart(0.28, 0.56, 0.56, 0x0f172a, 0.86, 0.28, -0.95);
 
     g.add(chassis, cabin, roof, taxiSign, checkerL, checkerR, hlL, hlR, tl, wFL, wFR, wBL, wBR);
+    g.userData.triggerId = 'taxi-stand';
     g.position.set(this.vehicles.taxi.x, 0, this.vehicles.taxi.z);
     g.rotation.y = this.vehicles.taxi.yaw;
     this.scene.add(g);

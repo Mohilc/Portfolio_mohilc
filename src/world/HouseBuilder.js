@@ -76,22 +76,28 @@ export class HouseBuilder {
     return mesh;
   }
 
+  makeGroundBox(w, h, d, faceTiles, x, y, z) {
+    const mesh = this.makeAtlasBox(w, h, d, faceTiles, x, y, z, this.root, false);
+    mesh.userData.isGround = true;
+    return mesh;
+  }
+
   buildTerrain() {
     // Yard base
-    this.makeAtlasBox(38, 0.4, 34, TILES.GRASS, 0, -0.2, 1.5, this.root, false);
+    this.makeGroundBox(38, 0.4, 34, TILES.GRASS, 0, -0.2, 1.5);
     // Flower patches
-    this.makeAtlasBox(4.5, 0.42, 3.2, TILES.GRASS_FLOWER, -9, -0.19, 14.5, this.root, false);
-    this.makeAtlasBox(4.5, 0.42, 3.2, TILES.GRASS_FLOWER, 9, -0.19, 14.5, this.root, false);
+    this.makeGroundBox(4.5, 0.42, 3.2, TILES.GRASS_FLOWER, -9, -0.19, 14.5);
+    this.makeGroundBox(4.5, 0.42, 3.2, TILES.GRASS_FLOWER, 9, -0.19, 14.5);
     // Stone entry path from Z=10 to Z=17.5 & individual stepping stones
-    this.makeAtlasBox(3.6, 0.44, 7.6, TILES.STONE_PATH, 0, -0.18, 13.8, this.root, false);
+    this.makeGroundBox(3.6, 0.44, 7.6, TILES.STONE_PATH, 0, -0.18, 13.8);
     for (const sz of [12.8, 14.0, 15.2, 16.4, 17.5]) {
-      this.makeAtlasBox(2.4, 0.04, 0.85, TILES.SUNDIAL_STONE, 0, 0.03, sz, this.root, false);
+      this.makeGroundBox(2.4, 0.04, 0.85, TILES.SUNDIAL_STONE, 0, 0.03, sz);
     }
     // Elevated Porch Slab + Physical Porch Steps + Welcome Mat
-    this.makeAtlasBox(12, 0.46, 2.2, TILES.STONE_PATH, 0, -0.17, 11.1, this.root, false);
-    this.makeAtlasBox(4.4, 0.07, 0.85, TILES.SUNDIAL_STONE, 0, 0.06, 10.6, this.root, false);
-    this.makeAtlasBox(4.8, 0.04, 0.65, TILES.SUNDIAL_STONE, 0, 0.02, 11.4, this.root, false);
-    this.makeAtlasBox(2.0, 0.03, 0.9, TILES.RUG_WARM, 0, 0.11, 10.45, this.root, false);
+    this.makeGroundBox(12, 0.46, 2.2, TILES.STONE_PATH, 0, -0.17, 11.1);
+    this.makeGroundBox(4.4, 0.07, 0.85, TILES.SUNDIAL_STONE, 0, 0.06, 10.6);
+    this.makeGroundBox(4.8, 0.04, 0.65, TILES.SUNDIAL_STONE, 0, 0.02, 11.4);
+    this.makeGroundBox(2.0, 0.03, 0.9, TILES.RUG_WARM, 0, 0.11, 10.45);
     // Decorative Yard Hedge Shrubs framing the porch
     for (const hx of [-11.5, -9.2, 9.2, 11.5]) {
       this.makeAtlasBox(1.4, 0.75, 1.1, TILES.LEAF_OAK, hx, 0.38, 10.7);
@@ -100,18 +106,18 @@ export class HouseBuilder {
 
   buildFloors() {
     // Living Lounge (SW) - warm wood planks + centerpiece rug
-    this.makeAtlasBox(12, 0.14, 10, TILES.WOOD_FLOOR, -6, 0.04, 5, this.root, false);
-    this.makeAtlasBox(4.4, 0.04, 4.6, TILES.RUG_WARM, -7.2, 0.12, 5.0, this.root, false);
+    this.makeGroundBox(12, 0.14, 10, TILES.WOOD_FLOOR, -6, 0.04, 5);
+    this.makeGroundBox(4.4, 0.04, 4.6, TILES.RUG_WARM, -7.2, 0.12, 5.0);
 
     // Study & Library (NW) - walnut/wood planks + blue rug
-    this.makeAtlasBox(12, 0.14, 10, TILES.WOOD_FLOOR, -6, 0.04, -5, this.root, false);
-    this.makeAtlasBox(4.2, 0.04, 3.6, TILES.RUG_CORNER, -6.0, 0.12, -5.2, this.root, false);
+    this.makeGroundBox(12, 0.14, 10, TILES.WOOD_FLOOR, -6, 0.04, -5);
+    this.makeGroundBox(4.2, 0.04, 3.6, TILES.RUG_CORNER, -6.0, 0.12, -5.2);
 
     // AI & Robotics Lab (NE) - clean lab checkerboard tiles
-    this.makeAtlasBox(12, 0.14, 10, TILES.LAB_TILE, 6, 0.04, -5, this.root, false);
+    this.makeGroundBox(12, 0.14, 10, TILES.LAB_TILE, 6, 0.04, -5);
 
     // Arcade & Trophy Den (SE) - retro neon carpet
-    this.makeAtlasBox(12, 0.14, 10, TILES.ARCADE_CARPET, 6, 0.04, 5, this.root, false);
+    this.makeGroundBox(12, 0.14, 10, TILES.ARCADE_CARPET, 6, 0.04, 5);
   }
 
   buildWalls() {
@@ -130,6 +136,8 @@ export class HouseBuilder {
 
       const mesh = this.makeAtlasBox(seg.w, seg.h, seg.d, tile, seg.x, seg.h / 2, seg.z);
       mesh.userData.fullHeight = seg.h;
+      mesh.userData.wallAxis = seg.id.startsWith('int-ns') ? 'ns' : seg.id.startsWith('int-ew') ? 'ew' : seg.group;
+      mesh.userData.isExteriorWall = seg.group !== 'interior';
       this.wallMeshes[seg.group].push(mesh);
     }
 
@@ -468,9 +476,9 @@ export class HouseBuilder {
 
   /**
    * Adjusts wall cutaway heights and roof visibility dynamically based on camera mode
-   * and camera orbit angle so the isometric viewer never has rooms occluded by outer walls!
+   * and 360-degree camera orbit angle so the viewer never has the avatar occluded by walls.
    */
-  updateCutaway(cameraMode, cameraYaw) {
+  updateCutaway(cameraMode, cameraYaw, playerPos = null) {
     if (cameraMode === 'firstPerson') {
       this.roofGroup.visible = true;
       this.floatingSignGroup.visible = false;
@@ -490,25 +498,40 @@ export class HouseBuilder {
     this.roofGroup.visible = false;
     this.floatingSignGroup.visible = true;
 
-    // Camera view vector points from camera to target; determine which side camera sits on
+    // Camera offset vector points from target toward camera
     const camOffsetX = Math.sin(cameraYaw);
     const camOffsetZ = Math.cos(cameraYaw);
 
-    const lowerWall = (meshes, shouldCut) => {
-      const targetScale = shouldCut ? 0.14 : 1.0;
+    const applyWallScale = (meshes, targetScale) => {
       for (const m of meshes) {
         m.scale.y += (targetScale - m.scale.y) * 0.22;
         m.position.y = (m.userData.fullHeight * m.scale.y) / 2;
       }
     };
 
-    const cutSouth = camOffsetZ > -0.2;
-    const cutNorth = camOffsetZ < -0.35;
-    lowerWall(this.wallMeshes.south, cutSouth);
-    lowerWall(this.wallMeshes.north, cutNorth);
-    lowerWall(this.wallMeshes.east, camOffsetX > 0.25);
-    lowerWall(this.wallMeshes.west, camOffsetX < -0.25);
-    lowerWall(this.wallMeshes.interior, false);
+    const cutSouth = camOffsetZ > 0.18;
+    const cutNorth = camOffsetZ < -0.18;
+    applyWallScale(this.wallMeshes.south, cutSouth ? 0.14 : 1.0);
+    applyWallScale(this.wallMeshes.north, cutNorth ? 0.14 : 1.0);
+    applyWallScale(this.wallMeshes.east, camOffsetX > 0.18 ? 0.14 : 1.0);
+    applyWallScale(this.wallMeshes.west, camOffsetX < -0.18 ? 0.14 : 1.0);
+
+    // Cut interior divider walls that stand between the camera and the avatar
+    const insideHouse = playerPos && Math.abs(playerPos.x) < 12.2 && Math.abs(playerPos.z) < 10.2;
+    const cutNsInterior = Boolean(
+      insideHouse && ((playerPos.x < 0 && camOffsetX > 0.15) || (playerPos.x >= 0 && camOffsetX < -0.15))
+    );
+    const cutEwInterior = Boolean(
+      insideHouse && ((playerPos.z < 0 && camOffsetZ > 0.15) || (playerPos.z >= 0 && camOffsetZ < -0.15))
+    );
+    for (const m of this.wallMeshes.interior) {
+      const cutAxis =
+        (m.userData.wallAxis === 'ns' && cutNsInterior) ||
+        (m.userData.wallAxis === 'ew' && cutEwInterior);
+      const targetScale = cutAxis ? 0.22 : insideHouse ? 0.56 : 1.0;
+      m.scale.y += (targetScale - m.scale.y) * 0.22;
+      m.position.y = (m.userData.fullHeight * m.scale.y) / 2;
+    }
 
     for (const m of this.northAttachments || []) m.visible = !cutNorth;
     for (const m of this.southAttachments || []) m.visible = !cutSouth;

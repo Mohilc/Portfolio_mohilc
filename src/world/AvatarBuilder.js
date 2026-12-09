@@ -358,7 +358,7 @@ export class AvatarBuilder {
         this.parts.torsoGroup.rotation.x *= 1 - damp;
         this.parts.headGroup.rotation.z *= 1 - damp;
         // Subtle head look-at interest toward nearby landmark + calm breathing motion
-        let desiredHeadYaw = 0;
+        let desiredHeadYaw = Math.sin(this.walkTime * 0.65) * 0.07;
         if (headLookWorldAngle !== null && headLookWorldAngle !== undefined) {
           let rel = headLookWorldAngle - this.facingAngle;
           while (rel > Math.PI) rel -= Math.PI * 2;
@@ -366,13 +366,11 @@ export class AvatarBuilder {
           desiredHeadYaw = Math.max(-0.65, Math.min(0.65, rel));
         }
         this.parts.headGroup.rotation.y += (desiredHeadYaw - this.parts.headGroup.rotation.y) * Math.min(1, dt * 6);
-        this.parts.torsoGroup.scale.y = 1 + Math.sin(this.walkTime) * 0.025;
+        this.parts.torsoGroup.scale.y = 1 + Math.sin(this.walkTime) * 0.02;
         this.modelGroup.position.y = Math.sin(this.walkTime) * 0.015;
       }
       this.parts.torsoGroup.rotation.x *= 1 - damp;
       this.parts.torsoGroup.rotation.y *= 1 - damp;
-      this.parts.headGroup.rotation.y = Math.sin(this.walkTime * 0.65) * 0.07;
-      this.parts.torsoGroup.scale.y = 1 + Math.sin(this.walkTime) * 0.02;
     }
   }
 }

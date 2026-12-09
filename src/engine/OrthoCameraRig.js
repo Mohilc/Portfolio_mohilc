@@ -35,14 +35,17 @@ export class OrthoCameraRig {
     this.controls.pointerSpeed = 0.85;
     this.applyModeConstraints();
 
-    // Non-locked drag fallback so users can also orbit without pointer lock
+    // Non-locked drag fallback so desktop users can orbit with Right/Middle/Shift drag
     this.isDragging = false;
+    this.targetYaw = null;
     this.lastMouse = { x: 0, y: 0 };
 
     this._onPointerDown = (e) => {
       if (this.controls.isLocked) return;
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
       if (e.button === 2 || e.button === 1 || e.shiftKey) {
         this.isDragging = true;
+        this.targetYaw = null;
         this.lastMouse.x = e.clientX;
         this.lastMouse.y = e.clientY;
       }
@@ -54,14 +57,7 @@ export class OrthoCameraRig {
       const dy = e.clientY - this.lastMouse.y;
       this.lastMouse.x = e.clientX;
       this.lastMouse.y = e.clientY;
-
-      _euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
-      _euler.y -= dx * 0.005;
-      _euler.x -= dy * 0.005;
-      const minPitch = Math.PI / 2 - this.controls.maxPolarAngle;
-      const maxPitch = Math.PI / 2 - this.controls.minPolarAngle;
-      _euler.x = Math.max(minPitch, Math.min(maxPitch, _euler.x));
-      this.camera.quaternion.setFromEuler(_euler);
+      this.rotateByPixels(dx, dy, 0.005);
     };
 
     this._onPointerUp = () => {
@@ -73,11 +69,15 @@ export class OrthoCameraRig {
       this.setZoom(this.zoom + delta);
     };
 
-    domElement.addEventListener('pointerdown', this._onPointerDown);
-    window.addEventListener('pointermove', this._onPointerMove);
-    window.addEventListener('pointerup', this._onPointerUp);
-    domElement.addEventListener('wheel', this._onWheel, { passive: true });
-    domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+    if (domElement) {
+      domElement.addEventListener('pointerdown', this._onPointerDown);
+      domElement.addEventListener('wheel', this._onWheel, { passive: true });
+      domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pointermove', this._onPointerMove);
+      window.addEventListener('pointerup', this._onPointerUp);
+    }
 
     this.syncCameraTransform();
   }
@@ -87,6 +87,22 @@ export class OrthoCameraRig {
     this.camera.quaternion.setFromEuler(_euler);
   }
 
+  rotateByPixels(dx, dy, sensitivity = 0.0065) {
+    this.targetYaw = null;
+    _euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
+    _euler.y -= dx * sensitivity;
+    _euler.x -= dy * sensitivity;
+    const minPitch = Math.PI / 2 - this.controls.maxPolarAngle;
+    const maxPitch = Math.PI / 2 - this.controls.minPolarAngle;
+    _euler.x = Math.max(minPitch, Math.min(maxPitch, _euler.x));
+    this.camera.quaternion.setFromEuler(_euler);
+  }
+
+  rotateYawBy(deltaRad) {
+    const base = this.targetYaw !== null ? this.targetYaw : this.getYaw();
+    this.targetYaw = base + deltaRad;
+  }
+
   getYaw() {
     _euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
     return _euler.y;
@@ -94,13 +110,13 @@ export class OrthoCameraRig {
 
   applyModeConstraints() {
     if (this.mode === 'isometric') {
-      // Looking downward from 18deg to 68deg below horizon
-      this.controls.minPolarAngle = Math.PI / 2 + 0.28;
-      this.controls.maxPolarAngle = Math.PI / 2 + 1.18;
+      // Looking downward from low near-eye angle (~9deg) up to steep ~71deg overview
+      this.controls.minPolarAngle = Math.PI / 2 + 0.16;
+      this.controls.maxPolarAngle = Math.PI / 2 + 1.24;
       this.frustumHeight = 14.5;
       this.zoom = Math.max(0.65, Math.min(2.4, this.zoom));
       _euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
-      if (_euler.x > -0.28) {
+      if (_euler.x > -0.16) {
         _euler.x = -0.58;
         this.camera.quaternion.setFromEuler(_euler);
       }
@@ -181,6 +197,18 @@ export class OrthoCameraRig {
   }
 
   updateTarget(avatarPosition, dt) {
+    if (this.targetYaw !== null) {
+      _euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
+      let diff = this.targetYaw - _euler.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) < 0.003) {
+        this.setAngles(this.targetYaw, _euler.x);
+        this.targetYaw = null;
+      } else {
+        this.setAngles(_euler.y + diff * Math.min(1, dt * 11), _euler.x);
+      }
+    }
     const desiredY = this.mode === 'isometric' ? avatarPosition.y + 1.05 : avatarPosition.y + 1.55;
     const lerpFactor = Math.min(1, dt * 14);
     this.target.x += (avatarPosition.x - this.target.x) * lerpFactor;
@@ -200,9 +228,13 @@ export class OrthoCameraRig {
 
   dispose() {
     this.controls.dispose();
-    this.domElement.removeEventListener('pointerdown', this._onPointerDown);
-    window.removeEventListener('pointermove', this._onPointerMove);
-    window.removeEventListener('pointerup', this._onPointerUp);
-    this.domElement.removeEventListener('wheel', this._onWheel);
+    if (this.domElement) {
+      this.domElement.removeEventListener('pointerdown', this._onPointerDown);
+      this.domElement.removeEventListener('wheel', this._onWheel);
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pointermove', this._onPointerMove);
+      window.removeEventListener('pointerup', this._onPointerUp);
+    }
   }
 }

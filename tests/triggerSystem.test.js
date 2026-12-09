@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { detectRoomAt, INTERACTIVE_TRIGGERS, ROOMS } from '../src/world/HouseData.js';
-import { findNearestTrigger, resolvePlayerCollisions } from '../src/world/TriggerSystem.js';
+import { findNearestTrigger, findTriggerAtWorldPoint, resolvePlayerCollisions, TriggerSystem } from '../src/world/TriggerSystem.js';
+import { HouseBuilder } from '../src/world/HouseBuilder.js';
+import { CityBuilder } from '../src/world/CityBuilder.js';
+import { OrthoCameraRig } from '../src/engine/OrthoCameraRig.js';
 
 describe('Room detection, collision clamping, and proximity triggers', () => {
   it('identifies all house rooms, patio, neighborhood, and city zones accurately', () => {
@@ -93,5 +97,45 @@ describe('Room detection, collision clamping, and proximity triggers', () => {
       expect(pass.x).toBeCloseTo(-16.0, 4);
       expect(pass.z).toBeCloseTo(zLane, 4);
     }
+  });
+
+  it('identifies clicked 3D stations, buildings, and vehicles via world point and ray pick', () => {
+    expect(findTriggerAtWorldPoint({ x: -6.0, y: 1.8, z: -9.0 })?.id).toBe('bookshelf');
+    expect(findTriggerAtWorldPoint({ x: 13.2, y: 2.0, z: 15.2 })?.id).toBe('calling-station');
+    expect(findTriggerAtWorldPoint({ x: -32.0, y: 5.5, z: 45.0 })?.id).toBe('nasa-observatory');
+    expect(findTriggerAtWorldPoint({ x: 32.0, y: 8.0, z: 45.0 })?.id).toBe('innovation-tower');
+    expect(findTriggerAtWorldPoint({ x: 52.0, y: 4.0, z: 46.0 })?.id).toBe('resume-center');
+    // Flat open floor should not accidentally resolve as an object trigger
+    expect(findTriggerAtWorldPoint({ x: -6.0, y: 0.11, z: -5.5 })).toBeNull();
+
+    // Verify full 3D ray picking distinguishes ground floor taps vs interactive 3D buildings
+    const scene = new THREE.Scene();
+    const mockAtlas = { sharedMaterial: new THREE.MeshStandardMaterial({ color: 0xffffff }) };
+    const house = new HouseBuilder(scene, mockAtlas);
+    const city = new CityBuilder(scene, mockAtlas);
+    const triggerSys = new TriggerSystem(scene);
+    const fakeDom = {
+      addEventListener() {},
+      removeEventListener() {},
+      ownerDocument: { addEventListener() {}, removeEventListener() {} },
+    };
+    const rig = new OrthoCameraRig(fakeDom, 0.56);
+    rig.target.set(-32.0, 4.0, 45.0);
+    rig.syncCameraTransform();
+
+    // Tapping center of screen aimed directly at NASA Observatory dome picks nasa-observatory
+    const hitNasa = triggerSys.pickFromScreen(0, 0, rig.camera, {
+      worldRoots: [house.root, city.root],
+    });
+    expect(hitNasa.trigger?.id).toBe('nasa-observatory');
+
+    // Tapping center of screen aimed at open lawn picks groundPoint with null trigger
+    rig.target.set(0, 0.0, 15.5);
+    rig.syncCameraTransform();
+    const hitGround = triggerSys.pickFromScreen(0, 0, rig.camera, {
+      worldRoots: [house.root, city.root],
+    });
+    expect(hitGround.trigger).toBeNull();
+    expect(hitGround.groundPoint).toBeTruthy();
   });
 });
