@@ -83,7 +83,7 @@ export const TOUR_STEPS = [
   {
     id: 'step-resume',
     title: 'Resume & CV Rotunda',
-    desc: 'Visit the Neo-Classical Resume Pavilion in SE Downtown to view or upload CV.',
+    desc: 'Visit the Neo-Classical Resume Pavilion in SE Downtown to view or download CV.',
     triggerId: 'resume-center',
     roomId: 'resume-office',
   },

@@ -1560,7 +1560,7 @@ export class CityBuilder {
     // 5. Dedicated Standalone Resume & CV Pavilion Signs at (52.0, 46.0)
     const resumeFacade = this.createSignBoardMesh('RESUME & CV ROTUNDA', 'SEPARATE CAREER HALL [E]', '#facc15', '#172554', 4.8, 1.15);
     resumeFacade.position.set(52.0, 4.6, 40.2);
-    const resumeRoofSign = this.createSignBoardMesh('MOHIL C RESUME', 'UPLOAD / DOWNLOAD PDF', '#ffffff', '#0f172a', 5.4, 1.1);
+    const resumeRoofSign = this.createSignBoardMesh('MOHIL C RESUME', 'CV & VERIFIED PROJECTS', '#ffffff', '#0f172a', 5.4, 1.1);
     resumeRoofSign.position.set(52.0, 11.4, 40.2);
     this.root.add(resumeFacade, resumeRoofSign);
 

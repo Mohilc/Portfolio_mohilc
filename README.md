@@ -5,7 +5,7 @@
 [![Live Site](https://img.shields.io/badge/LIVE_DEMO-mohilc.me-38bdf8?style=for-the-badge&logo=githubpages&logoColor=white)](https://mohilc.me/)
 [![Three.js](https://img.shields.io/badge/Three.js-r172-facc15?style=for-the-badge&logo=threedotjs&logoColor=090d16)](https://threejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-6.x-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Vitest](https://img.shields.io/badge/Vitest-35_Tests_Passing-22c55e?style=for-the-badge&logo=vitest&logoColor=white)](./tests)
+[![Vitest](https://img.shields.io/badge/Vitest-37_Tests_Passing-22c55e?style=for-the-badge&logo=vitest&logoColor=white)](./tests)
 
 Explore **Mohil C's** AI, Computer Vision, UAV Robotics, and Full-Stack GitHub projects inside a playable **3D isometric pixel-art open world** — walk, jump, customize your avatar, pilot an indoor/outdoor RC drone, ride a bicycle/motorbike/taxi outdoors, and inspect live GitHub repositories in real time.
 
@@ -28,7 +28,7 @@ Every landmark in the 3D city is custom-modeled with distinct architecture and a
 | **Smart Homestead (4 Cutaway Rooms)** | Wall-cutaway villa with Study bookshelves, AI Lab workbench & arm, Lounge hearth, Neon Arcade, 3D Onam Pookalam & Koi pond | `Portfolio_mohilc`, `mohil-c-mbc-pookalam-24`, `deeplearning`, `chatbotgemini`, Git Snake & Crack Scanner |
 | **NASA Space Observatory & Launchpad** | Geodesic hemisphere planetarium dome, angled skyward telescope, ringed orbiting exoplanet & red-white rocket gantry | `looptroopnasa2025`, `nasa-project` |
 | **GitHub Innovation Tower** | Triple-setback glass diagrid skyscraper with cyan mullions, mid-level sky-garden terrace & counter-rotating gyro AI core | `Portfolio_mohilc`, `meiyonpersonalai`, `agenticemail`, `elrics-task`, `professional` |
-| **Standalone Resume & CV Pavilion** | Neo-classical colonnade rotunda with 8 golden pillars, skylight cupola & rotating diploma emblem | Dedicated Resume Hall: PDF/TXT/MD upload, inline PDF viewer, editable CV copy & verified repo links |
+| **Standalone Resume & CV Pavilion** | Neo-classical colonnade rotunda with 8 golden pillars, skylight cupola & rotating diploma emblem | Dedicated Resume Hall: formatted CV preview, download/copy resume & verified repo links |
 | **AgriVision Bio-Dome & Silo** | Ribbed translucent vault greenhouse, UV hydroponic crop beds, grain silo wind turbine & solar tracker | `AgriVision-AI-Crop-Damage-Intelligence-Farmer-Assistant`, `earth-bloom-web` |
 | **Hoshiko Pagoda Tea Cafe** | Two-tier Japanese pagoda roof, glowing shoji lattice windows, outdoor pergola & swaying red Chochin lanterns | `Hoshiko`, `Hoshiko-CORP`, `food-order`, `Team_Protein` |
 | **Rescue Rover Arena & ATC Tower** | Tapered concrete control pylon, octagonal glass observation cab, 360° radar dish, Helipad `H` & CrackWise laser bridge | `resucerovermain`, `crackwise-ai`, `VisionSafeAIRoadAssistant`, `miniprojectmain` |
@@ -108,7 +108,7 @@ Portfolio_mohilc/
 │   │   ├── HudController.js      # Single-button top HUD, side rail, toast & ResizeObserver
 │   │   ├── WorldMap.js           # Live radar minimap & full interactive teleport/taxi map
 │   │   ├── TourGuide.js          # 12-step guided portfolio tour & glowing 3D waypoint beam
-│   │   ├── InteractiveDrawer.js  # Repo explorer, PDF Resume pavilion, CLI, TV & mini-games
+│   │   ├── InteractiveDrawer.js  # Repo explorer, Resume pavilion, CLI, TV & mini-games
 │   │   ├── TouchControls.js      # Bottom-left mobile virtual joystick, 360° swipe orbit, pinch zoom & action bar
 │   │   ├── AvatarModal.js        # Character customization & custom photo frame upload
 │   │   ├── GithubModal.js        # Live GitHub user/repo loader
@@ -120,7 +120,7 @@ Portfolio_mohilc/
 │   │   └── store.js              # Centralized state store (avatar, env, resume, github)
 │   └── styles/
 │       └── main.css              # Responsive retro pixel UI & mobile/landscape breakpoints
-├── tests/                        # 11 Vitest test suites (35 automated tests)
+├── tests/                        # 12 Vitest test suites (37 automated tests)
 ├── index.html
 ├── package.json
 └── vite.config.js

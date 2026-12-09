@@ -291,7 +291,7 @@ export class InteractiveDrawer {
         this.renderPassportGuide(state);
         break;
       case 'resume_center':
-        this.renderResumeCenter(gh, state);
+        this.renderResumeCenter(gh);
         break;
       default:
         this.bodyEl.innerHTML = `<p>Interactive trigger: ${escapeHtml(this.activeTrigger.title)}</p>`;
@@ -1286,9 +1286,8 @@ export class InteractiveDrawer {
     });
   }
 
-  renderResumeCenter(gh, state) {
+  renderResumeCenter(gh) {
     const p = gh.profile || {};
-    const resume = state?.resume || {};
     const email = gh.socialLinks?.email || 'mohilc24@gmail.com';
     const linkedin = gh.socialLinks?.linkedin || 'https://www.linkedin.com/in/mohil-c-469955292';
     const topLangs = computeLanguageStats(gh.repos).slice(0, 6);
@@ -1318,64 +1317,33 @@ export class InteractiveDrawer {
       }
     }
 
-    const defaultResumeText = `MOHIL C — B.Tech CSE (Artificial Intelligence)
+    const resumePlainText = `MOHIL C — B.Tech CSE (Artificial Intelligence)
 Email: ${email} | GitHub: https://github.com/${gh.username} | LinkedIn: ${linkedin}
 
 CAREER SUMMARY
-Computer Science & Artificial Intelligence undergraduate passionate about Computer Vision (YOLOv8, OpenCV), UAV & Embedded Robotics (ESP32, ESP32-CAM), and Full-Stack Web Applications (Python, Flask, JavaScript, TypeScript, Three.js).
+Computer Science & Artificial Intelligence undergraduate focused on Computer Vision (YOLOv8, OpenCV), UAV & Embedded Robotics (ESP32, ESP32-CAM), Edge AI Systems, and Full-Stack / 3D Web Applications (Python, Flask, JavaScript, TypeScript, Three.js).
 
 CORE PROJECTS (VERIFIED REPOSITORIES)
 ${featuredRepos.map((r) => `- ${r.name}: ${r.html_url}${r.homepage ? ' (Live: ' + r.homepage + ')' : ''}`).join('\n')}`;
-
-    const hasPdf = Boolean(resume.fileDataUrl && resume.fileDataUrl.startsWith('data:application/pdf'));
-    const displayText = resume.rawText || defaultResumeText;
 
     this.bodyEl.innerHTML = `
       <div class="bio-panel">
         <div class="bio-header">
           <img class="pixel-avatar-img" src="${escapeHtml(p.avatar_url || 'https://avatars.githubusercontent.com/u/176016365?v=4')}" referrerpolicy="no-referrer" alt="${escapeHtml(p.name || 'Mohil C')}" />
           <div>
-            <h3>📄 ${escapeHtml(p.name || 'MOHIL C')} — DEDICATED RESUME &amp; CV PAVILION</h3>
-            <p class="bio-handle">Separate Resume Building · B.Tech CSE-AI · @${escapeHtml(gh.username)}</p>
+            <h3>📄 ${escapeHtml(p.name || 'MOHIL C')} — RESUME &amp; CURRICULUM VITAE</h3>
+            <p class="bio-handle">B.Tech CSE-AI · @${escapeHtml(gh.username)} · ${escapeHtml(email)}</p>
             <div class="meta-pills">
               ${topLangs.map((l) => `<span class="pixel-badge small">${escapeHtml(l.language)} (${l.count})</span>`).join('')}
             </div>
           </div>
         </div>
 
-        <div class="info-banner" style="padding:12px;background:#0f172a;border:2px solid var(--gold);">
-          <strong>📤 UPLOAD OR PASTE YOUR OWN RESUME (PDF / TXT / MD)</strong>
-          <p class="hint-text" style="margin-top:4px;">
-            Attach your PDF/Text resume right here to preview &amp; offer downloads in your browser — or paste your resume in chat so we bake it into the repository permanently!
-          </p>
-          <div class="detail-actions" style="margin-top:8px;align-items:center;">
-            <input id="resume-file-input" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" class="pixel-input" style="max-width:340px;" />
-            ${
-              resume.fileDataUrl
-                ? `<a class="pixel-btn accent small" href="${escapeHtml(resume.fileDataUrl)}" download="${escapeHtml(resume.fileName || 'MohilC_Resume.pdf')}">⬇ DOWNLOAD ${escapeHtml(resume.fileName || 'RESUME')}</a>`
-                : ''
-            }
-            ${
-              resume.fileName || resume.rawText
-                ? `<button class="pixel-btn danger small" id="resume-reset-btn">↻ CLEAR UPLOAD</button>`
-                : ''
-            }
-          </div>
-        </div>
-
-        ${
-          hasPdf
-            ? `<div class="tv-screen-frame" style="height:360px;">
-                 <iframe src="${escapeHtml(resume.fileDataUrl)}" title="Uploaded Resume PDF" style="width:100%;height:100%;border:0;"></iframe>
-               </div>`
-            : ''
-        }
-
         <div class="custom-group">
-          <label for="resume-raw-input">RESUME TEXT / CV PREVIEW (EDITABLE &amp; SAVED LOCALLY)</label>
-          <textarea id="resume-raw-input" class="pixel-input" rows="7" style="font-size:12px;line-height:1.45;">${escapeHtml(displayText)}</textarea>
+          <label>CAREER OVERVIEW &amp; SUMMARY</label>
+          <pre style="margin:0;background:#090d16;border:2px solid #334155;padding:12px;color:#e2e8f0;font-family:inherit;white-space:pre-wrap;font-size:12px;line-height:1.55;max-height:240px;overflow-y:auto;">${escapeHtml(resumePlainText)}</pre>
           <div class="detail-actions">
-            <button class="pixel-btn accent small" id="resume-save-text">💾 SAVE RESUME TEXT</button>
+            <button class="pixel-btn accent small" id="resume-download-txt">⬇ DOWNLOAD RESUME</button>
             <button class="pixel-btn small" id="resume-copy-brief">📋 COPY RESUME</button>
             <span class="hint-text" id="resume-copy-msg"></span>
           </div>
@@ -1417,50 +1385,28 @@ ${featuredRepos.map((r) => `- ${r.name}: ${r.html_url}${r.homepage ? ' (Live: ' 
     `;
 
     const msgEl = this.bodyEl.querySelector('#resume-copy-msg');
-    const fileInput = this.bodyEl.querySelector('#resume-file-input');
-    const rawArea = this.bodyEl.querySelector('#resume-raw-input');
 
-    fileInput?.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          this.store.updateResume({ fileName: file.name, fileDataUrl: String(reader.result || '') });
-          soundService.playCollect();
-          this.render();
-        };
-        reader.readAsDataURL(file);
-      } else {
-        const reader = new FileReader();
-        reader.onload = () => {
-          this.store.updateResume({ fileName: file.name, rawText: String(reader.result || ''), fileDataUrl: '' });
-          soundService.playCollect();
-          this.render();
-        };
-        reader.readAsText(file);
-      }
-    });
-
-    this.bodyEl.querySelector('#resume-save-text')?.addEventListener('click', () => {
-      this.store.updateResume({ rawText: rawArea.value });
+    this.bodyEl.querySelector('#resume-download-txt')?.addEventListener('click', () => {
+      const blob = new Blob([resumePlainText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${(p.name || 'Mohil_C').replace(/\s+/g, '_')}_Resume.txt`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       soundService.playCollect();
-      if (msgEl) msgEl.textContent = 'Saved Resume text!';
-    });
-
-    this.bodyEl.querySelector('#resume-reset-btn')?.addEventListener('click', () => {
-      this.store.resetResume();
-      soundService.playClose();
-      this.render();
+      if (msgEl) msgEl.textContent = 'Downloaded Resume!';
     });
 
     this.bodyEl.querySelector('#resume-copy-brief')?.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(rawArea.value);
+        await navigator.clipboard.writeText(resumePlainText);
         if (msgEl) msgEl.textContent = 'Copied Resume to clipboard!';
         soundService.playCollect();
       } catch {
-        if (msgEl) msgEl.textContent = 'Select text above to copy.';
+        if (msgEl) msgEl.textContent = 'Copy unavailable in this browser.';
       }
     });
 

@@ -552,7 +552,7 @@ export const INTERACTIVE_TRIGGERS = [
     id: 'resume-center',
     roomId: 'resume-office',
     title: 'RESUME & CV PAVILION',
-    prompt: 'Separate Resume Hall: Upload PDF / Paste Resume & Verified Links',
+    prompt: 'Dedicated Resume Pavilion: View & Download CV + Verified Links',
     kind: 'resume_center',
     x: 52.0,
     z: 37.5,
