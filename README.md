@@ -5,7 +5,7 @@
 [![Live Site](https://img.shields.io/badge/LIVE_DEMO-mohilc.me-38bdf8?style=for-the-badge&logo=githubpages&logoColor=white)](https://mohilc.me/)
 [![Three.js](https://img.shields.io/badge/Three.js-r172-facc15?style=for-the-badge&logo=threedotjs&logoColor=090d16)](https://threejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-6.x-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Vitest](https://img.shields.io/badge/Vitest-34_Tests_Passing-22c55e?style=for-the-badge&logo=vitest&logoColor=white)](./tests)
+[![Vitest](https://img.shields.io/badge/Vitest-35_Tests_Passing-22c55e?style=for-the-badge&logo=vitest&logoColor=white)](./tests)
 
 Explore **Mohil C's** AI, Computer Vision, UAV Robotics, and Full-Stack GitHub projects inside a playable **3D isometric pixel-art open world** — walk, jump, customize your avatar, pilot an indoor/outdoor RC drone, ride a bicycle/motorbike/taxi outdoors, and inspect live GitHub repositories in real time.
 
@@ -49,7 +49,7 @@ Every landmark in the 3D city is custom-modeled with distinct architecture and a
 - **Manual RC Drone Flight (`[F]`)**: Grab the handheld RC controller inside the AI Lab or anywhere outdoors to pilot the 3D quadcopter with 6-axis movement, altitude controls (`Space` / `Shift`), dynamic ground target ring, and mid-air interactive station scanning.
 - **Male & Female Avatar Customizer (`[C]`)**: Switch freely between Male & Female 3D silhouettes, 4 outfit styles (casual, skirt, tunic, hoodie), 8 hairstyles (including long waves, ponytail, pigtails, bob, spiky), accessories, and live front+back preview across every camera view.
 - **Outdoor Transit (`🚌 City Bus`, `🚖 Taxi`, `🚲 Cycle`, `🏍 Motorbike`)**: Ride the autonomous 9-stop **Mohil Express City Bus** connecting every district and stop shelter across the expanded `184×172` open world, hail a Yellow Taxi (`[T]`), pedal the West Dock bicycle, or drive the East Bay motorbike (all strictly outdoors via `HOUSE_NO_VEHICLE_ZONE`).
-- **Screen-Native Mobile & Multi-Screen HUD**: Collapsible **Top-Left Menu Launcher** and **Top-Right Animated Radar Map**, Right-Side Quick Controls Rail (`⚙`, `↻` 90° orbit, `📷` camera view, rides, sky, zoom, audio), direct **Tap-to-Walk / Tap-Objects-to-Open / 360° Swipe Orbit & Pinch Zoom** on touch devices (zero blocking joystick or redundant open buttons), and zero-overlap collision-aware sizing across desktop, tablet, compact mobile, and landscape screens.
+- **Mobile Joystick & 360° Gesture HUD**: Collapsible **Top-Left Menu Launcher** and **Top-Right Animated Radar Map**, Right-Side Quick Controls Rail (`⚙`, `↻` 90° orbit, `📷` camera view, rides, sky, zoom, audio), bottom-left **Virtual Joystick** with **360° Swipe Orbit**, **Pinch Zoom**, and **Tap-Objects-to-Open** (no redundant OPEN clutter), and zero-overlap collision-aware sizing across desktop, tablet, compact mobile, and landscape screens.
 - **Playable Retro Mini-Games & Audio**: Play **Git Contribution Snake** and **Drone Crack Scanner** right inside drawers, powered by a built-in Web Audio 8-bit synthesizer (`soundService.js`).
 - **Live GitHub Portfolio Switcher (`[G]`)**: Syncs repositories, READMEs, profile details, and language breakdowns via the GitHub REST API with `localStorage` caching and an offline curated snapshot fallback. Supports URL query overrides (`?user=<github_user>&repo=<featured_repo>`).
 
@@ -109,7 +109,7 @@ Portfolio_mohilc/
 │   │   ├── WorldMap.js           # Live radar minimap & full interactive teleport/taxi map
 │   │   ├── TourGuide.js          # 12-step guided portfolio tour & glowing 3D waypoint beam
 │   │   ├── InteractiveDrawer.js  # Repo explorer, PDF Resume pavilion, CLI, TV & mini-games
-│   │   ├── TouchControls.js      # Screen-native mobile tap-to-walk, 360° swipe orbit & action bar
+│   │   ├── TouchControls.js      # Bottom-left mobile virtual joystick, 360° swipe orbit, pinch zoom & action bar
 │   │   ├── AvatarModal.js        # Character customization & custom photo frame upload
 │   │   ├── GithubModal.js        # Live GitHub user/repo loader
 │   │   └── miniGames/            # ContributionSnake.js & DroneCrackScanner.js
@@ -120,7 +120,7 @@ Portfolio_mohilc/
 │   │   └── store.js              # Centralized state store (avatar, env, resume, github)
 │   └── styles/
 │       └── main.css              # Responsive retro pixel UI & mobile/landscape breakpoints
-├── tests/                        # 11 Vitest test suites (34 automated tests)
+├── tests/                        # 11 Vitest test suites (35 automated tests)
 ├── index.html
 ├── package.json
 └── vite.config.js

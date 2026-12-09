@@ -134,6 +134,25 @@ export class CityBuilder {
   }
 
   buildWorldTerrainAndRoads() {
+    // Seamless horizon countryside & coastal ocean aprons so steep or wide mobile views never clip into empty void
+    const horizonLand = new THREE.Mesh(
+      new THREE.PlaneGeometry(560, 400),
+      new THREE.MeshLambertMaterial({ color: 0x3b6e32 })
+    );
+    horizonLand.rotation.x = -Math.PI / 2;
+    horizonLand.position.set(0, -0.56, -45);
+    horizonLand.receiveShadow = true;
+    horizonLand.userData.isGround = true;
+
+    const horizonSea = new THREE.Mesh(
+      new THREE.PlaneGeometry(560, 260),
+      new THREE.MeshLambertMaterial({ color: 0x0369a1 })
+    );
+    horizonSea.rotation.x = -Math.PI / 2;
+    horizonSea.position.set(0, -0.44, 175);
+    horizonSea.userData.isGround = true;
+    this.root.add(horizonLand, horizonSea);
+
     this.pushBox(this.groundGeos, 196, 0.5, 184, TILES.GRASS, 0, -0.32, 6);
 
     // Main East-West VisionSafe Avenue across full expanded city (Z = 20..28)

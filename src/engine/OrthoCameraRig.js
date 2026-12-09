@@ -18,14 +18,15 @@ export class OrthoCameraRig {
     this.aspect = aspect;
     this.mode = 'isometric'; // 'isometric' | 'firstPerson'
     this.frustumHeight = 14.5;
-    this.orbitDistance = 28;
+    this.orbitDistance = 64;
     this.zoom = typeof window !== 'undefined' && window.innerWidth <= 640 ? 0.96 : 1.15;
     this.target = new THREE.Vector3(0, 1.0, 14.5);
 
     const halfH = this.frustumHeight / 2;
     const halfW = halfH * this.aspect;
 
-    this.camera = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 220);
+    // Negative near plane avoids slicing foreground roofs/ground on low isometric angles
+    this.camera = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, -100, 320);
     this.camera.rotation.order = 'YXZ';
 
     // Default classic isometric angle (looking from South-East toward North-West)
@@ -110,13 +111,13 @@ export class OrthoCameraRig {
 
   applyModeConstraints() {
     if (this.mode === 'isometric') {
-      // Looking downward from low near-eye angle (~9deg) up to steep ~71deg overview
-      this.controls.minPolarAngle = Math.PI / 2 + 0.16;
-      this.controls.maxPolarAngle = Math.PI / 2 + 1.24;
+      // Looking downward from 19.5deg to 68deg below horizon (all 360° sides without horizon slice)
+      this.controls.minPolarAngle = Math.PI / 2 + 0.34;
+      this.controls.maxPolarAngle = Math.PI / 2 + 1.18;
       this.frustumHeight = 14.5;
-      this.zoom = Math.max(0.65, Math.min(2.4, this.zoom));
+      this.zoom = Math.max(0.68, Math.min(2.4, this.zoom));
       _euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
-      if (_euler.x > -0.16) {
+      if (_euler.x > -0.34) {
         _euler.x = -0.58;
         this.camera.quaternion.setFromEuler(_euler);
       }
@@ -154,7 +155,7 @@ export class OrthoCameraRig {
     const baseHeight = this.frustumHeight;
     const effectiveHeight =
       this.mode === 'isometric' && aspect < 1.15
-        ? baseHeight / Math.max(0.56, aspect / 1.15)
+        ? baseHeight / Math.max(0.62, aspect / 1.15)
         : baseHeight;
     const halfH = effectiveHeight / 2;
     const halfW = halfH * aspect;

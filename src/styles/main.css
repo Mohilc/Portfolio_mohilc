@@ -1328,17 +1328,40 @@ body,
   border-color: var(--gold);
 }
 
-/* === Compact Bottom-Right Floating Action Bar (Screen-Native Touch) === */
+/* === Responsive Virtual Joystick & Compact Action Chips === */
 #touch-controls {
   position: fixed;
-  left: auto;
-  right: max(8px, env(safe-area-inset-right));
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
   bottom: var(--footer-clear, 38px);
-  width: fit-content;
   z-index: 24;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: flex-end;
+  pointer-events: none;
+}
+
+.touch-stick-area {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  border: 3px solid var(--accent);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  position: relative;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-stick-knob {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #090d16;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
 
@@ -1356,7 +1379,7 @@ body,
 
 .touch-btn {
   min-width: 60px;
-  min-height: 36px;
+  min-height: 38px;
   justify-content: center;
   font-size: 9.5px;
   touch-action: manipulation;
@@ -1546,7 +1569,7 @@ body,
 
   #touch-controls {
     bottom: var(--footer-clear, 34px);
-    left: auto;
+    left: max(6px, env(safe-area-inset-left));
     right: max(6px, env(safe-area-inset-right));
   }
 
@@ -1602,9 +1625,17 @@ body,
     width: 144px;
     height: 120px;
   }
+  .touch-stick-area {
+    width: 82px;
+    height: 82px;
+  }
+  .touch-stick-knob {
+    width: 34px;
+    height: 34px;
+  }
   .touch-btn {
     min-width: 50px;
-    min-height: 33px;
+    min-height: 34px;
     padding: 5px 7px;
     font-size: 9px;
   }
@@ -1675,12 +1706,20 @@ body,
   }
   #proximity-prompt {
     bottom: var(--footer-clear, 30px);
-    left: max(6px, env(safe-area-inset-left));
-    right: max(92px, calc(env(safe-area-inset-right) + 84px));
+    left: 92px;
+    right: 92px;
     width: fit-content;
-    max-width: calc(100vw - 104px);
+    max-width: calc(100vw - 188px);
     margin-inline: auto;
     padding: 6px 8px;
+  }
+  .touch-stick-area {
+    width: 72px;
+    height: 72px;
+  }
+  .touch-stick-knob {
+    width: 28px;
+    height: 28px;
   }
   .touch-btn {
     min-width: 48px;

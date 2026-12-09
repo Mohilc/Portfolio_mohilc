@@ -12,7 +12,7 @@ import { LightingSystem } from './engine/LightingSystem.js';
 import { PhysicsSystem } from './engine/PhysicsSystem.js';
 import { DroneController } from './engine/DroneController.js';
 import { VehicleSystem } from './engine/VehicleSystem.js';
-import { BUS_STOPS, ROOMS, WORLD_BOUNDS } from './world/HouseData.js';
+import { BUS_STOPS, ROOMS } from './world/HouseData.js';
 import { HouseBuilder } from './world/HouseBuilder.js';
 import { CityBuilder } from './world/CityBuilder.js';
 import { WorldEntities } from './world/WorldEntities.js';
@@ -73,27 +73,6 @@ droneController.attachMeshes(
   houseBuilder.droneGroundRing
 );
 const vehicleSystem = new VehicleSystem(scene);
-
-// Animated 3D waypoint ring shown where user taps/holds on screen to walk
-const tapMarkerGroup = new THREE.Group();
-tapMarkerGroup.visible = false;
-const tapOuterGeo = new THREE.RingGeometry(0.32, 0.48, 4);
-tapOuterGeo.rotateX(-Math.PI / 2);
-tapOuterGeo.rotateY(Math.PI / 4);
-const tapOuterMesh = new THREE.Mesh(
-  tapOuterGeo,
-  new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
-);
-const tapInnerMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(0.18, 0.08, 0.18),
-  new THREE.MeshBasicMaterial({ color: 0xfacc15 })
-);
-tapInnerMesh.position.y = 0.08;
-tapMarkerGroup.add(tapOuterMesh, tapInnerMesh);
-scene.add(tapMarkerGroup);
-
-let tapWalkTarget = null;
-let holdWalkTarget = null;
 
 // UI Controllers
 async function syncGithub(username, featuredRepo, forceRefresh = false) {
@@ -529,44 +508,7 @@ function getCanvasWorldPick(clientX, clientY) {
   });
 }
 
-function resolveScreenGroundTarget(clientX, clientY, allowTriggerPick = false) {
-  const pick = getCanvasWorldPick(clientX, clientY);
-  if (allowTriggerPick && pick.trigger) {
-    return { trigger: pick.trigger, point: null };
-  }
-  if (pick.groundPoint) {
-    return { trigger: null, point: { x: pick.groundPoint.x, z: pick.groundPoint.z } };
-  }
-  // In first-person eye view if tapping near sky/horizon, step smoothly along view direction
-  const { forward } = cameraRig.getHorizontalBasis();
-  const base = physicsSystem.player;
-  return {
-    trigger: null,
-    point: {
-      x: Math.max(WORLD_BOUNDS.minX + 1.5, Math.min(WORLD_BOUNDS.maxX - 1.5, base.x + forward.x * 4.5)),
-      z: Math.max(WORLD_BOUNDS.minZ + 1.5, Math.min(WORLD_BOUNDS.maxZ - 1.5, base.z + forward.z * 4.5)),
-    },
-  };
-}
-
-function setWalkDestination(point) {
-  if (!point) return;
-  if (vehicleSystem.activeVehicle === 'taxi' && vehicleSystem.vehicles.taxi.phase === 'autopilot') {
-    vehicleSystem.vehicles.taxi.phase = 'driving';
-    vehicleSystem.vehicles.taxi.target = null;
-  } else if (vehicleSystem.activeVehicle === 'bus' && vehicleSystem.vehicles.bus.phase === 'autopilot') {
-    vehicleSystem.vehicles.bus.phase = 'driving';
-    vehicleSystem.vehicles.bus.target = null;
-  }
-  tapWalkTarget = {
-    x: point.x,
-    z: point.z,
-    prevDist: Infinity,
-    stallTime: 0,
-  };
-}
-
-// Screen-native touch & mobile gestures + desktop fine-pointer lock
+// Mobile virtual joystick + 360° swipe orbit + pinch zoom + tap-to-open + desktop fine-pointer lock
 touchControls.bindViewport(canvas, {
   isUiBlocking: () => drawer.isOpen() || Boolean(store.getState().world.activeModal),
   onOrbitDelta: (dx, dy) => {
@@ -575,29 +517,10 @@ touchControls.bindViewport(canvas, {
   onPinchZoom: (ratio) => {
     cameraRig.setZoom(cameraRig.zoom * ratio);
   },
-  onHoldWalkStart: (cx, cy) => {
-    tapWalkTarget = null;
-    const res = resolveScreenGroundTarget(cx, cy, false);
-    if (res.point) holdWalkTarget = res.point;
-  },
-  onHoldWalkMove: (cx, cy) => {
-    const res = resolveScreenGroundTarget(cx, cy, false);
-    if (res.point) holdWalkTarget = res.point;
-  },
-  onHoldWalkEnd: () => {
-    holdWalkTarget = null;
-  },
   onTapScreen: (cx, cy) => {
-    const res = resolveScreenGroundTarget(cx, cy, true);
-    if (res.trigger) {
-      tapWalkTarget = null;
-      holdWalkTarget = null;
-      activateTrigger(res.trigger);
-      return;
-    }
-    if (res.point) {
-      setWalkDestination(res.point);
-      particlePool.emitFootstep(res.point.x, res.point.z);
+    const pick = getCanvasWorldPick(cx, cy);
+    if (pick.trigger) {
+      activateTrigger(pick.trigger);
     }
   },
   onDesktopClick: (e) => {
@@ -752,7 +675,7 @@ window.addEventListener('resize', () => {
 syncGithub(store.getState().github.username, store.getState().github.featuredRepo);
 hud.sync(store.getState(), null);
 if (touchControls.isTouchViewport()) {
-  hud.showToast('👆 Tap ground to walk · Swipe 360° to see all sides · Tap objects to open', 'info', 4600);
+  hud.showToast('🕹 Use Joystick to walk · Swipe 360° to see all sides · Tap objects to open', 'info', 4600);
 }
 
 // Main Animation Loop
@@ -786,9 +709,9 @@ function animate() {
     const keyForward = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
     const keyStrafe = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
 
-    if (keyForward !== 0 || keyStrafe !== 0) {
-      tapWalkTarget = null;
-    }
+    const forwardInput = Math.max(-1, Math.min(1, keyForward - touch.y));
+    const strafeInput = Math.max(-1, Math.min(1, keyStrafe + touch.x));
+    const inputMag = Math.min(1, Math.hypot(forwardInput, strafeInput));
 
     climbInput =
       (keys.has('Space') ? 1 : 0) -
@@ -802,47 +725,14 @@ function animate() {
       cameraRig.setAngles(euler.y + orbitSpin * dt * 1.9, euler.x);
     }
 
-    if (Math.hypot(keyForward, keyStrafe) > 0.05) {
+    if (inputMag > 0.05) {
       const { forward, right } = cameraRig.getHorizontalBasis();
-      const vx = forward.x * keyForward + right.x * keyStrafe;
-      const vz = forward.z * keyForward + right.z * keyStrafe;
+      const vx = forward.x * forwardInput + right.x * strafeInput;
+      const vz = forward.z * forwardInput + right.z * strafeInput;
       const len = Math.hypot(vx, vz) || 1;
-      const mag = Math.min(1, Math.hypot(keyForward, keyStrafe));
-      wishX = (vx / len) * mag;
-      wishZ = (vz / len) * mag;
-    } else if (holdWalkTarget || tapWalkTarget) {
-      const goal = holdWalkTarget || tapWalkTarget;
-      const activeMount = ridingMount ? vehicleSystem.vehicles[vehicleSystem.activeVehicle] : null;
-      const curX = droneActive ? droneController.state.x : activeMount ? activeMount.x : physicsSystem.player.x;
-      const curZ = droneActive ? droneController.state.z : activeMount ? activeMount.z : physicsSystem.player.z;
-      const dx = goal.x - curX;
-      const dz = goal.z - curZ;
-      const dist = Math.hypot(dx, dz);
-      const stopRadius = ridingMount ? 1.05 : 0.36;
-
-      if (dist <= stopRadius) {
-        if (tapWalkTarget && !holdWalkTarget) tapWalkTarget = null;
-      } else {
-        if (tapWalkTarget && !holdWalkTarget) {
-          if (dist >= tapWalkTarget.prevDist - 0.015) {
-            tapWalkTarget.stallTime += dt;
-            if (tapWalkTarget.stallTime > 0.55) {
-              tapWalkTarget = null;
-            }
-          } else {
-            tapWalkTarget.prevDist = dist;
-            tapWalkTarget.stallTime = 0;
-          }
-        }
-        if (holdWalkTarget || tapWalkTarget) {
-          wishX = dx / dist;
-          wishZ = dz / dist;
-        }
-      }
+      wishX = (vx / len) * inputMag;
+      wishZ = (vz / len) * inputMag;
     }
-  } else {
-    tapWalkTarget = null;
-    holdWalkTarget = null;
   }
 
   const physState = physicsSystem.step(
@@ -1033,20 +923,6 @@ function animate() {
     if (nextNearbyId) {
       tourGuide.markTriggerVisited(nextNearbyId);
     }
-  }
-
-  // Update animated 3D destination ring when walking/steering via screen tap or hold
-  const activeGoal = !uiBlocking ? holdWalkTarget || tapWalkTarget : null;
-  if (activeGoal) {
-    tapMarkerGroup.visible = true;
-    const gy = physicsSystem.getGroundElevation(activeGoal.x, activeGoal.z);
-    tapMarkerGroup.position.set(activeGoal.x, gy + 0.08, activeGoal.z);
-    const pulse = 1 + Math.sin(elapsed * 7.5) * 0.14;
-    tapOuterMesh.scale.setScalar(pulse);
-    tapOuterMesh.rotation.z = elapsed * 2.2;
-    tapInnerMesh.rotation.y = elapsed * 4.0;
-  } else {
-    tapMarkerGroup.visible = false;
   }
 
   // Dynamic Cutaway, House Animations, City Traffic, Living Creatures, Tour Waypoint, Map & Follow Shadow

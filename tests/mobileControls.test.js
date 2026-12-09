@@ -2,11 +2,18 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { OrthoCameraRig } from '../src/engine/OrthoCameraRig.js';
 import { HouseBuilder } from '../src/world/HouseBuilder.js';
+import { CityBuilder } from '../src/world/CityBuilder.js';
 import { TouchControls } from '../src/ui/TouchControls.js';
 
 function createMockEventTarget() {
   const listeners = new Map();
+  const children = new Map();
   return {
+    style: {},
+    setPointerCapture() {},
+    getBoundingClientRect() {
+      return { left: 0, top: 0, width: 96, height: 96 };
+    },
     addEventListener(type, fn) {
       if (!listeners.has(type)) listeners.set(type, new Set());
       listeners.get(type).add(fn);
@@ -15,12 +22,16 @@ function createMockEventTarget() {
       listeners.get(type)?.delete(fn);
     },
     dispatch(type, evt) {
+      const safeEvt = { preventDefault() {}, ...evt };
       for (const fn of listeners.get(type) || []) {
-        fn(evt);
+        fn(safeEvt);
       }
     },
-    querySelector() {
-      return { addEventListener() {} };
+    querySelector(selector) {
+      if (!children.has(selector)) {
+        children.set(selector, createMockEventTarget());
+      }
+      return children.get(selector);
     },
     classList: {
       toggle() {},
@@ -34,7 +45,7 @@ function createMockEventTarget() {
   };
 }
 
-describe('Mobile 360-degree view orbit, cutaways, and joystick-free touch controls', () => {
+describe('Mobile 360-degree view orbit, horizon framing, and virtual joystick controls', () => {
   it('supports 360-degree camera orbit via rotateByPixels and smooth 90-degree rotation', () => {
     const mockCanvas = createMockEventTarget();
     mockCanvas.ownerDocument = createMockEventTarget();
@@ -61,13 +72,31 @@ describe('Mobile 360-degree view orbit, cutaways, and joystick-free touch contro
       while (diff < -Math.PI) diff += Math.PI * 2;
       expect(Math.abs(diff)).toBeLessThan(0.02);
 
-      // Pitch stays clamped safely between low near-eye angle and steep overview
+      // Negative ortho near plane & pulled-back orbit prevent foreground mesh clipping on mobile
+      expect(rig.camera.near).toBeLessThan(0);
+      expect(rig.orbitDistance).toBeGreaterThanOrEqual(50);
+
+      // Pitch stays clamped safely between horizon-safe oblique angle and steep overview
       rig.rotateByPixels(0, -10000, 0.01);
       const eulerHigh = new THREE.Euler().setFromQuaternion(rig.camera.quaternion, 'YXZ');
-      expect(eulerHigh.x).toBeLessThanOrEqual(-0.159);
+      expect(eulerHigh.x).toBeLessThanOrEqual(-0.339);
     } finally {
       globalThis.window = prevWindow;
     }
+  });
+
+  it('builds broad horizon aprons in CityBuilder so low portrait mobile angles show continuous ground and sea', () => {
+    const scene = new THREE.Scene();
+    const mockAtlas = { sharedMaterial: new THREE.MeshStandardMaterial({ color: 0xffffff }) };
+    new CityBuilder(scene, mockAtlas);
+
+    const broadGroundMeshes = [];
+    scene.traverse((obj) => {
+      if (obj.userData?.isGround && (obj.geometry?.parameters?.width || 0) >= 500) {
+        broadGroundMeshes.push(obj);
+      }
+    });
+    expect(broadGroundMeshes.length).toBeGreaterThanOrEqual(2);
   });
 
   it('lowers exterior and blocking interior walls symmetrically from any viewing side', () => {
@@ -91,7 +120,7 @@ describe('Mobile 360-degree view orbit, cutaways, and joystick-free touch contro
     expect(house.wallMeshes.interior.some((m) => m.scale.y < 0.35)).toBe(true);
   });
 
-  it('removes thumbstick & OPEN buttons and separates screen tap, swipe orbit, and pinch zoom', () => {
+  it('provides bottom-left virtual joystick without OPEN buttons and separates tap, swipe orbit, and pinch zoom', () => {
     const prevWindow = globalThis.window;
     const winTarget = createMockEventTarget();
     winTarget.innerWidth = 390;
@@ -104,9 +133,20 @@ describe('Mobile 360-degree view orbit, cutaways, and joystick-free touch contro
       const canvas = createMockEventTarget();
       const tc = new TouchControls(rootEl, {});
 
-      expect(rootEl.innerHTML).not.toContain('touch-stick-area');
+      expect(rootEl.innerHTML).toContain('touch-stick-area');
+      expect(rootEl.innerHTML).toContain('touch-stick-knob');
       expect(rootEl.innerHTML).not.toContain('OPEN (E)');
       expect(rootEl.innerHTML).not.toContain('SCAN (E)');
+      expect(tc.getInput()).toEqual({ x: 0, y: 0, climb: 0 });
+
+      // Dragging the virtual thumbstick forward & right updates joy input, and releasing resets to zero
+      const stickBase = rootEl.querySelector('#touch-stick-base');
+      stickBase.dispatch('pointerdown', { pointerId: 10, clientX: 48, clientY: 48 });
+      stickBase.dispatch('pointermove', { pointerId: 10, clientX: 66, clientY: 12 });
+      const activeInput = tc.getInput();
+      expect(activeInput.x).toBeGreaterThan(0.4);
+      expect(activeInput.y).toBeLessThan(-0.7);
+      stickBase.dispatch('pointerup', { pointerId: 10, clientX: 66, clientY: 12 });
       expect(tc.getInput()).toEqual({ x: 0, y: 0, climb: 0 });
 
       const onTapScreen = vi.fn();

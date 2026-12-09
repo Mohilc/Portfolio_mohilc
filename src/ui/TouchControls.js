@@ -1,8 +1,8 @@
 /**
- * Direct-screen mobile & touch UX controller:
- * - Zero blocking corner joystick: tap floor/roads to walk or hold-slide on screen to steer
- * - 1-finger swipe anywhere orbits camera 360° around the avatar; 2-finger pinch zooms
- * - Compact floating action bar for Jump, Drone climb/land, and Vehicle horn/exit (no redundant OPEN buttons)
+ * Responsive touch controls for phones, tablets, and touchscreens:
+ * - Virtual left-thumbstick for 360-degree walking, driving (cycle/bike/taxi/bus) & drone steering
+ * - Direct canvas swipe for 360° camera orbit around the avatar + 2-finger pinch-to-zoom
+ * - Direct tap on 3D buildings, stations, bus stops, and objects to open inside (no OPEN buttons on mobile)
  */
 export class TouchControls {
   constructor(rootEl, { onJump, onInteract, onToggleDrone, onRecallDrone, onCallTaxi, onExitRide, onHorn }) {
@@ -15,8 +15,10 @@ export class TouchControls {
     this.onExitRide = onExitRide;
     this.onHorn = onHorn;
 
+    this.joy = { x: 0, y: 0 };
     this.climbInput = 0;
     this.visible = false;
+    this.activePointerId = null;
     this._cleanupViewport = null;
 
     this.render();
@@ -49,6 +51,9 @@ export class TouchControls {
   render() {
     if (!this.rootEl) return;
     this.rootEl.innerHTML = `
+      <div class="touch-stick-area" id="touch-stick-base" aria-label="Movement Thumbstick">
+        <div class="touch-stick-knob" id="touch-stick-knob"></div>
+      </div>
       <div class="touch-actions">
         <div class="touch-walk-group" id="touch-walk-group">
           <button type="button" class="pixel-btn touch-btn accent" id="touch-btn-jump">⬆ JUMP</button>
@@ -65,6 +70,51 @@ export class TouchControls {
         </div>
       </div>
     `;
+
+    const base = this.rootEl.querySelector('#touch-stick-base');
+    const knob = this.rootEl.querySelector('#touch-stick-knob');
+    const maxRadius = 36;
+
+    const updateStick = (clientX, clientY) => {
+      if (!base?.getBoundingClientRect) return;
+      const rect = base.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      if (knob?.style) {
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      }
+      this.joy.x = dx / maxRadius;
+      this.joy.y = dy / maxRadius;
+    };
+
+    const resetStick = () => {
+      this.activePointerId = null;
+      this.joy.x = 0;
+      this.joy.y = 0;
+      if (knob?.style) {
+        knob.style.transform = 'translate(0px, 0px)';
+      }
+    };
+
+    base?.addEventListener?.('pointerdown', (e) => {
+      e.preventDefault();
+      this.activePointerId = e.pointerId;
+      base.setPointerCapture?.(e.pointerId);
+      updateStick(e.clientX, e.clientY);
+    });
+    base?.addEventListener?.('pointermove', (e) => {
+      if (e.pointerId !== this.activePointerId) return;
+      updateStick(e.clientX, e.clientY);
+    });
+    base?.addEventListener?.('pointerup', resetStick);
+    base?.addEventListener?.('pointercancel', resetStick);
 
     this.rootEl.querySelector('#touch-btn-jump')?.addEventListener('click', () => this.onJump?.());
     this.rootEl.querySelector('#touch-btn-exit-drone')?.addEventListener('click', () => this.onToggleDrone?.());
@@ -93,11 +143,10 @@ export class TouchControls {
   }
 
   /**
-   * Attaches unified screen-native touch & mobile gestures onto the 3D WebGL canvas:
-   * - Quick tap (< 9px, < 220ms): click 3D objects to open inside, or tap ground to walk there
-   * - Tap & hold (>= 220ms): continuous follow-finger movement directly on screen
-   * - Immediate 1-finger swipe (>= 9px): 360° camera orbit around the avatar
+   * Attaches multi-touch viewport camera orbit, pinch zoom, and tap-to-open object picking:
+   * - 1-finger swipe (>= 8px): 360° camera orbit around the human
    * - 2-finger pinch: smooth zoom
+   * - Quick tap (< 8px): click any 3D object, building, or shelter to open inside
    */
   bindViewport(
     canvas,
@@ -106,9 +155,6 @@ export class TouchControls {
       onTapScreen,
       onOrbitDelta,
       onPinchZoom,
-      onHoldWalkStart,
-      onHoldWalkMove,
-      onHoldWalkEnd,
       onDesktopClick,
     } = {}
   ) {
@@ -116,16 +162,8 @@ export class TouchControls {
     if (this._cleanupViewport) this._cleanupViewport();
 
     const activePointers = new Map();
-    let mode = 'idle'; // 'idle' | 'pending' | 'orbit' | 'holdWalk' | 'pinch' | 'desktopPending'
-    let holdTimer = null;
+    let mode = 'idle'; // 'idle' | 'pending' | 'orbit' | 'pinch' | 'desktopPending'
     let lastPinchDist = 0;
-
-    const clearHoldTimer = () => {
-      if (holdTimer !== null) {
-        clearTimeout(holdTimer);
-        holdTimer = null;
-      }
-    };
 
     const isScreenGesture = (e) =>
       e.pointerType === 'touch' || e.pointerType === 'pen' || this.isTouchViewport();
@@ -165,24 +203,12 @@ export class TouchControls {
       });
 
       if (activePointers.size >= 2) {
-        clearHoldTimer();
-        if (mode === 'holdWalk') onHoldWalkEnd?.();
         mode = 'pinch';
         lastPinchDist = getPinchDist();
         return;
       }
 
       mode = 'pending';
-      clearHoldTimer();
-      const pointerId = e.pointerId;
-      holdTimer = setTimeout(() => {
-        holdTimer = null;
-        const p = activePointers.get(pointerId);
-        if (mode === 'pending' && activePointers.size === 1 && p) {
-          mode = 'holdWalk';
-          onHoldWalkStart?.(p.x, p.y);
-        }
-      }, 220);
     };
 
     const onPointerMove = (e) => {
@@ -212,8 +238,7 @@ export class TouchControls {
 
       if (mode === 'pending') {
         const travel = Math.hypot(ptr.x - ptr.startX, ptr.y - ptr.startY);
-        if (travel >= 9) {
-          clearHoldTimer();
+        if (travel >= 8) {
           mode = 'orbit';
           onOrbitDelta?.(ptr.x - ptr.startX, ptr.y - ptr.startY);
         }
@@ -222,8 +247,6 @@ export class TouchControls {
 
       if (mode === 'orbit') {
         onOrbitDelta?.(dx, dy);
-      } else if (mode === 'holdWalk') {
-        onHoldWalkMove?.(ptr.x, ptr.y);
       }
     };
 
@@ -231,7 +254,6 @@ export class TouchControls {
       const ptr = activePointers.get(e.pointerId);
       if (!ptr) return;
       activePointers.delete(e.pointerId);
-      clearHoldTimer();
 
       if (!ptr.screenTouch) {
         if (!cancelled && mode === 'desktopPending' && activePointers.size === 0) {
@@ -241,9 +263,7 @@ export class TouchControls {
         return;
       }
 
-      if (mode === 'holdWalk') {
-        onHoldWalkEnd?.();
-      } else if (!cancelled && mode === 'pending' && activePointers.size === 0) {
+      if (!cancelled && mode === 'pending' && activePointers.size === 0) {
         onTapScreen?.(e.clientX, e.clientY);
       }
 
@@ -266,7 +286,6 @@ export class TouchControls {
     window.addEventListener('pointercancel', onPointerCancel);
 
     this._cleanupViewport = () => {
-      clearHoldTimer();
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
@@ -297,8 +316,8 @@ export class TouchControls {
 
   getInput() {
     return {
-      x: 0,
-      y: 0,
+      x: this.joy.x,
+      y: this.joy.y,
       climb: this.climbInput,
     };
   }
